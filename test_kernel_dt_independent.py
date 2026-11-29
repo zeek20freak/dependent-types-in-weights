@@ -14,11 +14,11 @@ The CASES list is imported by the comparison driver, which runs
 both kernels on it. The runner only executes under __main__.
 """
 
-from kernel_dt_independent import (Var, Lam, App, Pi, Type, Nat, Zero,
-                                    Succ, Rec, show,
+from kernel_dt_independent import (Var, Lam, App, Pi, Type, Prop, Nat,
+                                    Zero, Succ, Rec, show,
                                     shift, subst, normalize, Meter,
-                                    defeq, check_or_fail, infer_or_fail,
-                                    CheckError)
+                                    defeq, defeq_typed, check_or_fail,
+                                    infer_or_fail, CheckError)
 
 # ------------------------------------------------- named authoring form
 # Tuples with string tags, only so cases can be written readably.
@@ -321,6 +321,150 @@ NAT_CASES = [
 ]
 
 
+# ------------------------------------------------------------ Prop (rung 3)
+# Authoring forms; translate() above passes ("prop",) through
+# unchanged, like ("type", i). Cases are my own constructions
+# from RULES_DT.md rung 3: the impredicative Pi, the irrelevance
+# discriminator pair, the False/True/And encodings, Rec into
+# Prop, the four threading sites, and the rejections.
+
+PR_ = ("prop",)
+FALSE = P("P", PR_, V("P"))
+TRUE = P("P", PR_, arr(V("P"), V("P")))
+AND_ = P("C", PR_, arr(arr(V("A"), arr(V("B"), V("C"))), V("C")))
+T_AA = arr(V("A"), arr(V("A"), V("A")))
+P_PROOF = L("x", V("A"), L("y", V("A"), V("x")))
+Q_PROOF = L("x", V("A"), L("y", V("A"), V("y")))
+
+CTX_AP = {"A": PR_}
+CTX_ABP = {"A": PR_, "B": PR_}
+CTX_F = {"A": PR_, "f": arr(T_AA, T0)}
+CTX_FG = {"A": PR_, "f": arr(T_AA, T0), "g": arr(T_AA, T0)}
+
+MY_PROP_CASES = [
+    {"name": "Prop : Type 0",
+     "kind": "check", "term": PR_, "type": T0, "ctx": {}},
+    {"name": "False : Prop",
+     "kind": "check", "term": FALSE, "type": PR_, "ctx": {}},
+    {"name": "True : Prop",
+     "kind": "check", "term": TRUE, "type": PR_, "ctx": {}},
+    {"name": "True's proof: lam P:Prop. lam x:P. x",
+     "kind": "check",
+     "term": L("P", PR_, L("x", V("P"), V("x"))),
+     "type": TRUE, "ctx": {}},
+    {"name": "False elimination: lam f:False. f (A -> A)",
+     "kind": "check",
+     "term": L("f", FALSE, A(V("f"), arr(V("A"), V("A")))),
+     "type": arr(FALSE, arr(V("A"), V("A"))), "ctx": CTX_AP},
+    {"name": "P -> P : Prop",
+     "kind": "check", "term": arr(V("P"), V("P")), "type": PR_,
+     "ctx": {"P": PR_}},
+    {"name": "lam x:P. x : P -> P (Prop as a binder type)",
+     "kind": "check", "term": L("x", V("P"), V("x")),
+     "type": arr(V("P"), V("P")), "ctx": {"P": PR_}},
+    {"name": "Pi A:Type 0. (A -> False) -> False : Prop",
+     "kind": "check",
+     "term": P("A", T0, arr(arr(V("A"), FALSE), FALSE)),
+     "type": PR_, "ctx": {}},
+    {"name": "Pi x:Nat. (A -> A) : Prop",
+     "kind": "check", "term": P("x", N_, arr(V("A"), V("A"))),
+     "type": PR_, "ctx": CTX_AP},
+    {"name": "Pi x:Nat. Nat : Type 0",
+     "kind": "check", "term": P("x", N_, N_), "type": T0,
+     "ctx": {}},
+    {"name": "And A B : Prop",
+     "kind": "check", "term": AND_, "type": PR_, "ctx": CTX_ABP},
+    {"name": "And's constructor: lam a b C f. f a b",
+     "kind": "check",
+     "term": L("a", V("A"), L("b", V("B"),
+                             L("C", PR_, L("f", arr(V("A"), arr(V("B"), V("C"))),
+                                          A(A(V("f"), V("a")), V("b")))))),
+     "type": P("a", V("A"), P("b", V("B"),
+                              P("C", PR_, arr(arr(V("A"), arr(V("B"), V("C"))),
+                                              V("C"))))),
+     "ctx": CTX_ABP},
+    {"name": "Rec into Prop: induction proving A -> A",
+     "kind": "check",
+     "term": L("n", N_, R_(L("_", N_, arr(V("A"), V("A"))),
+                            L("x", V("A"), V("x")),
+                            L("n", N_, L("r", arr(V("A"), V("A")), V("r"))),
+                            V("n"))),
+     "type": P("n", N_, arr(V("A"), V("A"))), "ctx": CTX_AP},
+    {"name": "irrelevance at the verdict: f q's term checks at f p",
+     "kind": "check", "term": V("w"), "type": A(V("f"), P_PROOF),
+     "ctx": dict(CTX_F, w=A(V("f"), Q_PROOF))},
+    {"name": "Prop : Prop",
+     "kind": "check_reject", "term": PR_, "type": PR_,
+     "path": (), "fail_kind": "mismatch", "ctx": {}},
+    {"name": "Type 0 : Prop",
+     "kind": "check_reject", "term": T0, "type": PR_,
+     "path": (), "fail_kind": "mismatch", "ctx": {}},
+    {"name": "Pi codomain is not a sort: Pi x:Nat. Zero",
+     "kind": "infer_reject", "term": P("x", N_, Z_),
+     "path": ("body",), "fail_kind": "not-a-type", "ctx": {}},
+    {"name": "Pi domain is not a sort: Pi x:Zero. Nat",
+     "kind": "infer_reject", "term": P("x", Z_, N_),
+     "path": ("domain",), "fail_kind": "not-a-type", "ctx": {}},
+    {"name": "binder annotation is not a sort: lam x:Zero. x",
+     "kind": "infer_reject", "term": L("x", Z_, V("x")),
+     "path": ("binder",), "fail_kind": "not-a-type", "ctx": {}},
+    {"name": "lam x:Prop. x : Nat -> Nat (binder mismatch)",
+     "kind": "check_reject", "term": L("x", PR_, V("x")),
+     "type": arr(N_, N_), "path": ("binder",),
+     "fail_kind": "mismatch", "ctx": {}},
+    {"name": "motive codomain is not a sort: P : Nat -> Nat",
+     "kind": "infer_reject",
+     "term": R_(L("x", N_, Z_), Z_, add_step, Z_),
+     "path": ("motive",), "fail_kind": "not-a-type", "ctx": {}},
+    {"name": "motive codomain is neutral, not a sort",
+     "kind": "infer_reject",
+     "term": R_(V("P"), Z_, add_step, Z_),
+     "path": ("motive",), "fail_kind": "not-a-type",
+     "ctx": {"F": P("n", N_, T0),
+             "P": P("n", N_, A(V("F"), V("n")))}},
+    {"name": "irrelevance: lam x y. x =?= lam x y. y at A -> A -> A",
+     "kind": "defeq_ty", "term": P_PROOF, "type": Q_PROOF,
+     "ty": T_AA, "want": True, "ctx": CTX_AP},
+    {"name": "no type threaded: lam x y. x =/=? lam x y. y",
+     "kind": "defeq", "term": P_PROOF, "type": Q_PROOF,
+     "want": False, "ctx": CTX_AP},
+    {"name": "App threading: f p =?= f q",
+     "kind": "defeq", "term": A(V("f"), P_PROOF),
+     "type": A(V("f"), Q_PROOF), "want": True, "ctx": CTX_F},
+    {"name": "App control: f p =/=? g q",
+     "kind": "defeq", "term": A(V("f"), P_PROOF),
+     "type": A(V("g"), Q_PROOF), "want": False, "ctx": CTX_FG},
+    {"name": "False =?= False",
+     "kind": "defeq", "term": FALSE, "type": FALSE,
+     "want": True, "ctx": {}},
+    {"name": "False =/=? True",
+     "kind": "defeq", "term": FALSE, "type": TRUE,
+     "want": False, "ctx": {}},
+    {"name": "eta threading: lam x. p =?= h at Pi x:A. B (B a Prop)",
+     "kind": "defeq", "term": L("x", V("A"), V("p")),
+     "type": V("h"), "want": True,
+     "ctx": {"A": PR_, "B": PR_, "h": P("x", V("A"), V("B")),
+             "p": V("B")}},
+    {"name": "Rec-base threading: Rec P (lam x y. x) s n =?= "
+             "Rec P (lam x y. y) s n",
+     "kind": "defeq",
+     "term": R_(L("_", N_, T_AA), P_PROOF,
+                L("k", N_, L("r", T_AA, V("r"))), V("n")),
+     "type": R_(L("_", N_, T_AA), Q_PROOF,
+                L("k", N_, L("r", T_AA, V("r"))), V("n")),
+     "want": True, "ctx": dict(CTX_AP, n=N_)},
+    {"name": "Rec-step threading: Rec P z (lam k r. r) n =?= "
+             "Rec P z (lam k r. lam x y. y) n",
+     "kind": "defeq",
+     "term": R_(L("_", N_, T_AA), P_PROOF,
+                L("k", N_, L("r", T_AA, V("r"))), V("n")),
+     "type": R_(L("_", N_, T_AA), P_PROOF,
+                L("k", N_, L("r", T_AA, L("x", V("A"), L("y", V("A"), V("y"))))),
+                V("n")),
+     "want": True, "ctx": dict(CTX_AP, n=N_)},
+]
+
+
 def run_case(case):
     """Run one named case against the independent kernel. Returns
     (ok, line, detail) where detail carries the machine-readable
@@ -370,6 +514,23 @@ def run_case(case):
         u = translate(case["type"], env)
         try:
             got = defeq(ctx_db, t, u, meter)
+        except CheckError as e:
+            return False, "FAIL  %s: defeq raised %s" % (case["name"], e), \
+                {"verdict": None, "fail": e.as_dict(),
+                 "beta_steps": meter.beta_steps}
+        ok = got == case["want"]
+        return ok, ("PASS  %s (defeq = %s)" % (case["name"], got) if ok else
+                    "FAIL  %s: defeq = %s, want %s"
+                    % (case["name"], got, case["want"])), \
+            {"verdict": got, "fail": None, "beta_steps": meter.beta_steps}
+    if kind == "defeq_ty":
+        # Definitional equality with the common type threaded
+        # (proof-irrelevance site 0: the top-level call).
+        t = translate(case["term"], env)
+        u = translate(case["type"], env)
+        ty = translate(case["ty"], env)
+        try:
+            got = defeq(ctx_db, t, u, meter, ty=ty)
         except CheckError as e:
             return False, "FAIL  %s: defeq raised %s" % (case["name"], e), \
                 {"verdict": None, "fail": e.as_dict(),
@@ -462,6 +623,27 @@ def run_unit_tests():
                   Lam(Nat(), Lam(Nat(), Succ(Var(0)))), num_db(2)), m3)
     check_unit("normalize iota, add 2 3 costs 3 iota steps",
                m3.iota_steps, 3)
+    # Prop unit tests: Prop is atomic under shift/subst/normalize;
+    # defeq_typed fires iff the threaded type is a proposition.
+    check_unit("shift prop",
+               shift(Prop(), 1), Prop())
+    check_unit("subst prop",
+               subst(Prop(), 0, Type(0)), Prop())
+    check_unit("normalize prop",
+               normalize(Prop(), Meter()), Prop())
+    ctx_ap, env_ap = translate_ctx({"A": PR_})
+    ctx_pq, env_pq = translate_ctx({"A": PR_, "p": V("A"), "q": V("A")})
+    p_db = translate(V("p"), env_pq)
+    q_db = translate(V("q"), env_pq)
+    a_db = translate(V("A"), env_pq)
+    check_unit("defeq_typed fires: two proofs of A are equal",
+               defeq_typed(p_db, q_db, a_db, ctx_pq, Meter()), True)
+    check_unit("defeq untyped: two proofs of A are not equal",
+               defeq(ctx_pq, p_db, q_db, Meter()), False)
+    check_unit("defeq_typed does not fire on the sort Prop itself",
+               defeq_typed(translate(FALSE, env_ap),
+                           translate(TRUE, env_ap),
+                           Prop(), ctx_ap, Meter()), False)
     return out
 
 
@@ -471,6 +653,9 @@ if __name__ == "__main__":
         ok, line, _ = run_case(case)
         results.append((ok, line))
     for case in NAT_CASES:
+        ok, line, _ = run_case(case)
+        results.append((ok, line))
+    for case in MY_PROP_CASES:
         ok, line, _ = run_case(case)
         results.append((ok, line))
     for ok, line in results:

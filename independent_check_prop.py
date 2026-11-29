@@ -589,26 +589,49 @@ SEALED = ["kernel_dt.py", "weights_kernel_dt.py", "matrix_machine_dt.py",
           "prop-weights-kernel-design.md", "independent_check_prop.py"]
 
 
+# Recorded baselines (SHA-256, first 12 hex) for the sealed files,
+# from the Prop build log (prop-weights-kernel-build-log.md).
+# independent_check_prop.py itself is NOT compared: a file cannot
+# meaningfully assert its own hash; its hash is recorded in the
+# build log instead.
+EXPECTED_HASHES = {
+    "kernel_dt.py": "ce1650c9c61f",
+    "weights_kernel_dt.py": "332eafc4ee58",
+    "matrix_machine_dt.py": "05cbc0f17f1d",
+    "test_kernel_dt.py": "a21afd3ed343",
+    "test_kernel_dt_nat.py": "d40968722040",
+    "test_kernel_dt_prop.py": "067f96759965",
+    "RULES_DT.md": "2247a1fb0169",
+    "WEIGHTS.md": "dc29dda6a7c8",
+    "prop-weights-kernel-design.md": "1b59e596c8a2",
+}
+
+
 def check_hashes():
-    """SHA-256 of the sealed files. kernel_dt.py v0.3 must be
-    unchanged by THIS build: its mtime (Nov 26 10:41, the rung-3
-    extension) predates the build (Nov 28), and the build never
-    wrote to it. Its hash (ce1650c9c61f…) is the new v0.3 baseline —
+    """SHA-256 of the sealed files, compared against the recorded
+    baselines above. kernel_dt.py v0.3 must be unchanged by the
+    Prop build: its hash (ce1650c9c61f…) is the new v0.3 baseline —
     the rung-2 seal's 2cf4156b… is the v0.2 baseline, superseded by
-    the rung-3 extension, not a change by this build."""
+    the rung-3 extension, not a change by this build.
+
+    NOTE (2026-11-28, follow-up fix): the original version of this
+    check asserted kernel_dt.py's mtime predated the build. That
+    heuristic cannot survive a copy: any cp, sync, or git checkout
+    refreshes mtimes, so the check failed in every fresh copy of
+    the package — including the published repo itself — even
+    though every hash matched. The hash comparison replaces it:
+    hashes survive copies, mtimes do not."""
     out = {}
     for name in SEALED:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
         with open(path, "rb") as f:
             out[name] = hashlib.sha256(f.read()).hexdigest()
     bad = []
-    import datetime
-    kdt_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "kernel_dt.py")
-    mtime = datetime.datetime.fromtimestamp(os.path.getmtime(kdt_path))
-    if mtime >= datetime.datetime(2026, 11, 28):
-        bad.append(("kernel_dt.py mtime %s is during/after the build"
-                    % mtime))
+    for name, want in EXPECTED_HASHES.items():
+        got = out[name][:12]
+        if got != want:
+            bad.append(("%s hash %s != recorded baseline %s"
+                        % (name, got, want)))
     return bad, out
 
 

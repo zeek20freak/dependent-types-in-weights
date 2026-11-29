@@ -45,6 +45,25 @@ normalized first, then Zero/Succ decide, neutral means stuck);
 Rec typing is motive-dependent, checked motive first, then
 target, base, step. No eta for Nat: its inhabitants are observed
 by the eliminator, not by application.
+
+Rung 3 (Prop + impredicative Pi + proof irrelevance) carries the
+same three differences over, plus one deliberate asymmetry with
+the reference: the reference threads the common type through
+defeq at four sites (App arguments, the eta-expanded body, the
+recursor's base and step) and short-circuits when that type is
+a proposition; this kernel does the same four sites, in its own
+full-normalization form. The fire condition is identical: the
+common type must BE a proposition (infer of it normalizes to
+Prop), not be the sort Prop itself. A threaded type that fails
+to infer falls back to structural comparison, never to a
+spurious True -- except fuel exhaustion, which still raises.
+The Pi rule gains the impredicative case (codomain Prop => the
+Pi is Prop, whatever the domain); a Prop domain counts as level
+-1 in the predicative max. The recursor's motive codomain must
+normalize to a sort (Prop or Type i): induction into Prop is
+allowed, Nat -> Nat is still rejected, a neutral codomain is
+still rejected. No new reduction: whnf/normalize is unchanged
+(beta + iota only); irrelevance is an equality rule.
 """
 
 # ---------------------------------------------------------------- terms
@@ -67,6 +86,10 @@ def Pi(ty, body):
 
 def Type(i):
     return ("type", i)
+
+
+def Prop():
+    return ("prop",)
 
 
 def Nat():
@@ -95,6 +118,8 @@ def show(t, names=()):
         return "free%d" % (n - len(names))
     if tag == "type":
         return "Type %d" % t[1]
+    if tag == "prop":
+        return "Prop"
     if tag == "nat":
         return "Nat"
     if tag == "zero":
@@ -199,7 +224,7 @@ class Meter:
 
 def normalize(t, meter):
     tag = t[0]
-    if tag in ("var", "type", "nat", "zero"):
+    if tag in ("var", "type", "nat", "zero", "prop"):
         return t
     if tag in ("lam", "pi"):
         return (tag, normalize(t[1], meter), normalize(t[2], meter))
@@ -243,6 +268,28 @@ def normalize(t, meter):
 
 # ------------------------------------------------- definitional equality
 
+def defeq_typed(a, b, ty, ctx, meter):
+    """Definitional equality with a threaded common type `ty`.
+
+    The proof-irrelevance fire condition: `ty` must BE a
+    proposition -- infer(ty) normalizes to Prop. (Not be the
+    sort Prop itself: infer(Prop) is Type 0, so propositions are
+    compared structurally.) A threaded type that fails to infer
+    falls back to structural comparison, never to a spurious
+    True -- except fuel exhaustion, which still raises."""
+    try:
+        ty_sort = normalize(infer(ty, ctx, (), meter), meter)
+    except CheckError as e:
+        if e.kind == "fuel":
+            raise
+        return _compare(normalize(a, meter), normalize(b, meter),
+                        ctx, meter)
+    if ty_sort[0] == "prop":
+        return True
+    return _compare(normalize(a, meter), normalize(b, meter),
+                    ctx, meter)
+
+
 def defeq_raw(a, b, ctx, meter):
     """Boolean definitional equality: normalize both sides fully,
     then compare structurally, with eta for functions."""
@@ -252,7 +299,9 @@ def defeq_raw(a, b, ctx, meter):
 def _compare(a, b, ctx, meter):
     """Compare two beta-normal forms. `ctx` is the de Bruijn context
     the (sub)terms live in; it is needed only for the eta case, where
-    the neutral's type must be inferred."""
+    the neutral's type must be inferred, and for the threaded
+    comparisons, where the common type must be inferred to test
+    the irrelevance fire condition."""
     if a[0] == "lam" and b[0] == "lam":
         return (_compare(a[1], b[1], ctx, meter)
                 and _compare(a[2], b[2], [a[1]] + ctx, meter))
@@ -260,7 +309,9 @@ def _compare(a, b, ctx, meter):
         # Eta: exactly one side is a Lam. Infer the neutral's type;
         # if it is a Pi, eta-expand the neutral and compare. The
         # Lam's annotation must be defeq to the Pi domain, or the
-        # two sides live in different contexts.
+        # two sides live in different contexts. The body comparison
+        # threads the Pi's codomain (irrelevance site 2): the
+        # bodies are proofs when the codomain is a proposition.
         lam, neu = (a, b) if a[0] == "lam" else (b, a)
         try:
             neu_ty = infer(neu, ctx, (), meter)
@@ -271,12 +322,29 @@ def _compare(a, b, ctx, meter):
             return False
         if not _compare(lam[1], nf_ty[1], ctx, meter):
             return False
-        return _compare(lam[2],
-                         ("app", shift(neu, 1), ("var", 0)),
-                         [nf_ty[1]] + ctx, meter)
+        return defeq_typed(lam[2],
+                           ("app", shift(neu, 1), ("var", 0)),
+                           nf_ty[2], [nf_ty[1]] + ctx, meter)
     if a[0] == "app" and b[0] == "app":
-        return (_compare(a[1], b[1], ctx, meter)
-                and _compare(a[2], b[2], ctx, meter))
+        if not _compare(a[1], b[1], ctx, meter):
+            return False
+        # Thread the domain of the function's Pi type for the
+        # argument comparison (irrelevance site 1): the arguments
+        # are proofs when the domain is a proposition. The domain
+        # comes from the left function's inferred type; if that
+        # fails to infer or is not a Pi, compare structurally.
+        dom = None
+        try:
+            f_ty = normalize(infer(a[1], ctx, (), meter), meter)
+            if f_ty[0] == "pi":
+                dom = f_ty[1]
+        except CheckError as e:
+            if e.kind == "fuel":
+                raise
+            dom = None
+        if dom is not None:
+            return defeq_typed(a[2], b[2], dom, ctx, meter)
+        return _compare(a[2], b[2], ctx, meter)
     if a[0] == "pi" and b[0] == "pi":
         return (_compare(a[1], b[1], ctx, meter)
                 and _compare(a[2], b[2], [a[1]] + ctx, meter))
@@ -287,10 +355,24 @@ def _compare(a, b, ctx, meter):
     if a[0] == "succ" and b[0] == "succ":
         return _compare(a[1], b[1], ctx, meter)
     if a[0] == "rec" and b[0] == "rec":
-        return (_compare(a[1], b[1], ctx, meter)
-                and _compare(a[2], b[2], ctx, meter)
-                and _compare(a[3], b[3], ctx, meter)
-                and _compare(a[4], b[4], ctx, meter))
+        # The motive and the target compare structurally (their
+        # common types are sorts / Nat, never propositions). The
+        # base threads P Zero and the step threads the step Pi
+        # (irrelevance sites 3 and 4): they are proofs when the
+        # motive lands in Prop.
+        if not _compare(a[1], b[1], ctx, meter):
+            return False
+        base_ty = ("app", a[1], ("zero",))
+        if not defeq_typed(a[2], b[2], base_ty, ctx, meter):
+            return False
+        step_ty = ("pi", ("nat",),
+                   ("pi", ("app", shift(a[1], 1), ("var", 0)),
+                    ("app", shift(a[1], 2), ("succ", ("var", 1)))))
+        if not defeq_typed(a[3], b[3], step_ty, ctx, meter):
+            return False
+        return _compare(a[4], b[4], ctx, meter)
+    if a[0] == "prop" and b[0] == "prop":
+        return True
     if a[0] == "type" and b[0] == "type":
         return a[1] == b[1]
     if a[0] == "var" and b[0] == "var":
@@ -298,26 +380,43 @@ def _compare(a, b, ctx, meter):
     return False
 
 
-def defeq(ctx, t, u, meter=None):
+def defeq(ctx, t, u, meter=None, ty=None):
     """Public definitional equality: ctx is a de Bruijn context
-    (list of types). Returns a bool; raises CheckError on fuel."""
+    (list of types). Returns a bool; raises CheckError on fuel.
+    With `ty` given, the common type is threaded (the top-level
+    irrelevance site: the caller asserts t and u share type ty)."""
     meter = meter or Meter()
+    if ty is not None:
+        return defeq_typed(t, u, ty, ctx, meter)
     return defeq_raw(t, u, ctx, meter)
 
 
 # ------------------------------------------------------------- checking
 
-def as_universe(t, ctx, path, meter):
-    """Return the level i such that t : Type i, or raise not-a-type
-    at `path`. This is the 'is a type' gate, used for binder
-    annotations, Pi domains/codomains, and the public entry's
-    expected-type validation."""
+def as_sort(t, ctx, path, meter):
+    """Return ("prop",) or ("type", i) for the sort t lives in, or
+    raise not-a-type at `path`. This is the 'is a type' gate,
+    extended for Prop: a term is a type iff its type normalizes
+    to Prop or to a Type i. A Pi domain/codomain, a Lam binder
+    annotation, and the public entry's expected type must each
+    pass this gate."""
     ty = infer(t, ctx, path, meter)
     nf = normalize(ty, meter)
+    if nf[0] == "prop":
+        return ("prop",)
     if nf[0] == "type":
-        return nf[1]
-    raise CheckError(path, "not-a-type", "a universe (Type i)", show(ty),
+        return ("type", nf[1])
+    raise CheckError(path, "not-a-type", "a sort (Prop or Type i)",
+                     show(ty),
                      "%s is not a type (its type is %s)" % (show(t), show(ty)))
+
+
+def as_universe(t, ctx, path, meter):
+    """Level of the sort t lives in; a Prop counts as level -1.
+    (Rung 3: the Pi rule's predicative max needs a level for a
+    Prop domain.)"""
+    s = as_sort(t, ctx, path, meter)
+    return -1 if s[0] == "prop" else s[1]
 
 
 def infer(t, ctx, path, meter):
@@ -333,6 +432,8 @@ def infer(t, ctx, path, meter):
         if i < 0:
             raise ValueError("negative universe level")
         return ("type", i + 1)
+    if tag == "prop":
+        return ("type", 0)
     if tag == "nat":
         return ("type", 0)
     if tag == "zero":
@@ -360,16 +461,18 @@ def infer(t, ctx, path, meter):
         if not defeq_raw(dom, ("nat",), ctx, meter):
             raise CheckError(path + ("motive",), "mismatch", "Nat",
                              show(dom), "motive domain is not Nat")
-        # The codomain must be a universe -- P : Nat -> Type i --
-        # which is that it normalizes to a ("type", i) tag, not
-        # merely that it is a type. as_universe would wrongly
-        # accept a motive of type Nat -> Nat (its codomain is a
-        # type, but P n would be a natural, not a type).
+        # The codomain must be a sort -- P : Nat -> Prop or
+        # P : Nat -> Type i -- which is that it normalizes to a
+        # ("prop",) or ("type", i) tag, not merely that it is a
+        # type. as_sort would wrongly accept a motive of type
+        # Nat -> Nat (its codomain is a type, but P n would be a
+        # natural, not a type); the tag check is the rung-2 fix,
+        # extended to admit Prop (induction into Prop).
         nf_cod = normalize(cod, meter)
-        if nf_cod[0] != "type":
+        if nf_cod[0] not in ("type", "prop"):
             raise CheckError(path + ("motive",), "not-a-type",
-                             "a universe (Type i)", show(cod),
-                             "motive codomain is not a universe")
+                             "a sort (Prop or Type i)", show(cod),
+                             "motive codomain is not a sort")
         # Target: n : Nat.
         n_ty = infer(n, ctx, path + ("target",), meter)
         if not defeq_raw(n_ty, ("nat",), ctx, meter):
@@ -403,10 +506,15 @@ def infer(t, ctx, path, meter):
         # The Pi domain is "domain" (the reference kernel's word);
         # "binder" is reserved for Lam annotations, matching the
         # established failure-path contract. Depths are identical
-        # either way; the name is what differs.
+        # either way; the name is what differs. Impredicative
+        # case: a Pi into Prop is a Prop, whatever the domain.
+        # Otherwise the Pi lives at Type (max i j), with a Prop
+        # domain counting as level -1.
         i = as_universe(t[1], ctx, path + ("domain",), meter)
-        j = as_universe(t[2], [t[1]] + ctx, path + ("body",), meter)
-        return ("type", max(i, j))
+        j = as_sort(t[2], [t[1]] + ctx, path + ("body",), meter)
+        if j[0] == "prop":
+            return ("prop",)
+        return ("type", max(i, j[1]))
     if tag == "app":
         # ARG-FIRST: the argument is inferred before the function.
         # A doubly-bad application therefore reports the argument's

@@ -133,32 +133,20 @@ auditable from the repo alone.
   (a fragment that can say real mathematics) is the open work.
 - **Status:** sealed, published 2026-11-26 —
   https://github.com/zeek20freak/dependent-types-in-weights.
-  MatrixMachine lockstep 41/41 (count 1,338,752
-  nonzero parameters, ±500 soft — two registry entries are
-  estimates, disclosed in `MATRIX_MACHINE_STATUS.md`); independent
-  check 41/41 under a fresh harness (its script was lost to /tmp
-  cleanup — the numbers and hashes are recorded in
-  `MATRIX_MACHINE_STATUS.md`, not re-runnable from this package);
-  Still floor 47,687 shared weights (49,196 pruning-only), 3.56%
-  of the registry — the machine is 96.3% never-read against the
-  41-case bar. The floor is layered, named in
-  `STILL-CHECKER-DT.md`: Layer 0, machine proper, 4,648 shared
-  (6,157 pruning-only); Layer 1, as shipped, 47,687 shared
-  (49,196 pruning-only). Both layers are always reported
-  together. The publish gate was met — the weights kernel
-  exists — and the repo is live.
+  Rung 3 complete, 2026-11-28: MatrixMachine lockstep 72/72 over
+  rungs 1–3 (count 1,487,756 nonzero parameters, exact match to
+  the re-derived prediction); independent check passes all six
+  checks in the package (`independent_check_prop.py`) — the
+  rung-2 harness loss is not repeated. Still floor on the
+  72-case bar: Layer 1, as shipped, 49,963 pruning-only (3.36%)
+  / 48,244 shared (3.24%); Layer 0, machine proper, 6,897
+  pruning-only (0.46%) / 5,178 shared (0.35%). Both layers are
+  always reported together. Rung 2 state at first publish:
+  lockstep 41/41, count 1,338,752 (±500 soft), Still floor
+  47,687 shared (49,196 pruning-only).
 
-  **Rung 3 complete, 2026-11-28** — Prop, plain kernel +
-  weights kernel + floor, folded 2026-11-28. Plain kernel v0.3:
-  Prop suite 29/29, seal 70/70 verdict + 70/70 failure-path,
-  fuzz 300/300 (`sealing-pass-result-rung3.json`). Weights kernel:
-  lockstep 72/72 (check 45 + infer 13 + defeq 14), W_CTRL
-  173×128, count 1,487,756 nonzero parameters (exact match to the
-  re-derived prediction), independent check passes all six checks
-  in the package (`independent_check_prop.py`) — the rung-2
-  harness loss is not repeated. Still floor on the 72-case bar:
-  Layer 1, as shipped, 49,963 pruning-only (3.36%) / 48,244
-  shared (3.24%); Layer 0, machine proper, 6,897 pruning-only
-  (0.46%) / 5,178 shared (0.35%) (`STILL-CHECKER-DT-PROP.md`).
-  Design in `prop-weights-kernel-design.md`, build log in
+  **Rung 3 detail** — plain kernel v0.3: Prop suite 29/29, seal
+  70/70 verdict + 70/70 failure-path, fuzz 300/300
+  (`sealing-pass-result-rung3.json`). Design in
+  `prop-weights-kernel-design.md`, build log in
   `prop-weights-kernel-build-log.md`.

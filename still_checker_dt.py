@@ -130,8 +130,11 @@ def _run_one(kind, case, max_steps):
             mat = mm.MatrixMachine(term_db, None, ctx_types,
                                    entry="infer", max_steps=max_steps)
         else:
-            name, ctx, t, u, want = case
-            t_db, u_db, ctx_types = W.convert_defeq(t, u, ctx)
+            # defeq cases are (name, ctx, t, u, want), with an optional
+            # 6th ty on the OQ3 direct form; convert_defeq returns 4
+            # values since OQ3, ty_db unused here (untyped entry).
+            name, ctx, t, u, want, *_ty = case
+            t_db, u_db, ctx_types, _ty_db = W.convert_defeq(t, u, ctx)
             mat = mm.MatrixMachine(t_db, u_db, ctx_types,
                                    entry="defeq", max_steps=max_steps)
         mat.run()

@@ -61,6 +61,8 @@ def named_to_db_free(term, free_list, env=()):
         return ("type", term.level)
     if isinstance(term, kdt.Nat):
         return ("nat",)
+    if isinstance(term, kdt.Prop):
+        return ("prop",)
     if isinstance(term, kdt.Zero):
         return ("zero",)
     if isinstance(term, kdt.Succ):
@@ -110,11 +112,17 @@ def check_onehot_valid(O):
     """Every slot's kind/level/idx field must be exactly one-hot
     (rows that are all-EMPTY are the exception: all three fields
     zero). Returns (bad_slots, bad_fields)."""
+    # Slice widths follow the live layout (SC.N_KINDS etc.), not
+    # hardcoded rung-2 widths: N_KINDS grew 12 -> 13 when Prop joined
+    # the kind list, shifting level/idx by one.
+    k_end = SC.N_KINDS
+    l_end = k_end + SC.LEVELS
+    i_end = l_end + SC.VAR_IDX
     bad = []
     for q in range(N):
-        k = O[q, 0:12]
-        lv = O[q, 12:16]
-        ix = O[q, 16:24]
+        k = O[q, 0:k_end]
+        lv = O[q, k_end:l_end]
+        ix = O[q, l_end:i_end]
         ks, ls, xs = k.sum(), lv.sum(), ix.sum()
         if ks == 0 and ls == 0 and xs == 0:
             continue  # EMPTY slot
@@ -129,8 +137,9 @@ def max_grafts_on_path(S, k, counter):
     Must be <= 1 (VAR is a leaf)."""
     anc, rel, m_b, m_anc, sh_down = SC.layout(counter)
     S = np.asarray(S, dtype=float).reshape(N, SC.SLOT_DIM)
-    S_K = S[:, 0:12]
-    S_I = S[:, 16:24]
+    S_K = S[:, 0:SC.N_KINDS]
+    S_I = S[:, SC.N_KINDS + SC.LEVELS:
+            SC.N_KINDS + SC.LEVELS + SC.VAR_IDX]
     ar8 = np.arange(8, dtype=float)
     ar11 = np.arange(11, dtype=float)
     v_s = S_K[:, SC.LAM] + S_K[:, SC.PI]
@@ -256,7 +265,9 @@ def main():
             suite_terms.append((name + " :type", ty))
     for name, term, ctx, want in infer_cases:
         suite_terms.append((name, term))
-    for name, ctx, t, u, want in defeq_cases:
+    # defeq cases are (name, ctx, t, u, want), with an optional 6th ty
+    # on the OQ3 direct form; only the terms are needed here.
+    for name, ctx, t, u, want, *_ty in defeq_cases:
         suite_terms.append((name + " :l", t))
         suite_terms.append((name + " :r", u))
     small_us = [kdt.Zero(), kdt.Nat(), kdt.Type(0),

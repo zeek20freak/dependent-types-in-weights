@@ -35,8 +35,12 @@ def run_all():
         if lv > max_live:
             max_live, worst = lv, ("infer", name, m.steps)
         max_alloc = max(max_alloc, m.max_reg)
-    for name, ctx, a, b, want in defeq_cases:
-        a_db, b_db, ctx_types = W.convert_defeq(a, b, ctx)
+    # defeq cases are (name, ctx, a, b, want), with an optional 6th ty
+    # on the OQ3 direct form; the ty is not needed here.
+    # convert_defeq returns 4 values since OQ3 (t, u, ctx, ty_db);
+    # the ty_db is unused here (untyped defeq entry).
+    for name, ctx, a, b, want, *_ty in defeq_cases:
+        a_db, b_db, ctx_types, _ty_db = W.convert_defeq(a, b, ctx)
         m = W.RefMachine(a_db, b_db, ctx_types, entry="defeq")
         while m.mode not in ("HALT", "ERROR"):
             lv = len(m._live_regs())
