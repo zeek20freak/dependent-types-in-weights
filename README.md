@@ -1,4 +1,4 @@
-# Dependent Types, Rung 1 — a minimal kernel, sealed
+# Dependent Types, Rungs 1–3 — a minimal kernel, sealed
 
 A reference implementation of a minimal dependent type theory:
 **Π-types + universes + conversion (alpha / beta / eta-for-functions).**
@@ -14,9 +14,10 @@ Plain Python, no dependencies, no build step. The spec is
 - **Five rules, nothing else:** Var, Type (`Type i : Type (i+1)`),
   Lam, Pi (at `max` of the levels), App (with substitution).
   No elaborator, no tactics, no `sorry`, no axioms.
-- **The cut, stated plainly:** no Nat (rung 2), no Prop, no
-  cumulativity, no universe polymorphism. See "The cut" in
-  `RULES_DT.md` for why each is deferred rather than missing.
+- **The cut, stated plainly:** Nat (rung 2) and Prop (rung 3) are
+  now in; cumulativity and universe polymorphism remain deferred.
+  See "The cut" in `RULES_DT.md` for why each is deferred rather
+  than missing.
 
 ## How to run it (stranger test)
 
@@ -30,6 +31,8 @@ or by hand:
 
 ```sh
 python3 test_kernel_dt.py            # reference suite: 20/20
+python3 test_kernel_dt_prop.py        # Prop suite: 29/29
+python3 independent_check_prop.py     # Prop weights kernel: six checks, incl. fresh lockstep 72/72
 python3 test_kernel_dt_independent.py # independent suite: 37/37
 python3 compare_dt.py                # both kernels, 43 cases: 43/43 verdict + failure-path agreement
 python3 hostile_dt.py                # 10 hostile probes: 10/10
@@ -105,25 +108,29 @@ auditable from the repo alone.
   const, type-level functions, conversion through a beta-redex, S
   with universe variables — and rejects Girard's `Type 0 : Type 0`
   and four other bad terms, each with a recorded failure path.
-- It does **not** prove anything about Prop, or a real proof
+- It does **not** prove anything about a real proof
   (the Riemann Zero Lean proof is the north star, several rungs
-  away). Nat is sealed (rung 2, in this package). The weights
-  kernel — this checker as matrices — is now in this package too:
-  design in `WEIGHTS.md`, RefMachine in `weights_kernel_dt.py`,
-  MatrixMachine in `matrix_machine_dt.py` (lockstep 41/41, count
-  1,338,752), Still floor 47,687 shared weights
-  (`STILL-CHECKER-DT.md`).
+  away). Nat is sealed (rung 2, in this package) and Prop is sealed
+  (rung 3: plain kernel 29/29, seal 70/70 verdict + 70/70
+  failure-path, fuzz 300/300). The weights kernel — this checker
+  as matrices — is now in this package too: design in `WEIGHTS.md`,
+  RefMachine in `weights_kernel_dt.py`, MatrixMachine in
+  `matrix_machine_dt.py` (lockstep 72/72 over rungs 1–3, count
+  1,487,756), Still floor 48,244 shared weights, Layer 1
+  (5,178 Layer 0) (`STILL-CHECKER-DT-PROP.md`).
 
 ## Handoff
 
 - **Receiver:** any stranger who wants to check the fragment
   unaided — the plain kernel, the weights kernel, and the Still
-  floor are all in this package. The next rung (Prop, then a real
-  proof term) is the open work.
+  floor are all in this package. The next rung (a real proof term)
+  is the open work.
 - **Maintainer:** zeeker__, with Quine (Muse) as the
   continuity layer. Rung 1 sealed 2026-11-25; rung 2 Nat sealed
   the same day; the weights kernel sealed the same evening.
-  The next rung (Prop) is the open decision.
+  Rung 3 Prop sealed 2026-11-26 (plain kernel) and 2026-11-28
+  (weights kernel + floor) — the rung is complete. The next rung
+  (a fragment that can say real mathematics) is the open work.
 - **Status:** sealed, published 2026-11-26 —
   https://github.com/zeek20freak/dependent-types-in-weights.
   MatrixMachine lockstep 41/41 (count 1,338,752
@@ -140,3 +147,18 @@ auditable from the repo alone.
   (49,196 pruning-only). Both layers are always reported
   together. The publish gate was met — the weights kernel
   exists — and the repo is live.
+
+  **Rung 3 complete, 2026-11-28** — Prop, plain kernel +
+  weights kernel + floor, folded 2026-11-28. Plain kernel v0.3:
+  Prop suite 29/29, seal 70/70 verdict + 70/70 failure-path,
+  fuzz 300/300 (`sealing-pass-result-rung3.json`). Weights kernel:
+  lockstep 72/72 (check 45 + infer 13 + defeq 14), W_CTRL
+  173×128, count 1,487,756 nonzero parameters (exact match to the
+  re-derived prediction), independent check passes all six checks
+  in the package (`independent_check_prop.py`) — the rung-2
+  harness loss is not repeated. Still floor on the 72-case bar:
+  Layer 1, as shipped, 49,963 pruning-only (3.36%) / 48,244
+  shared (3.24%); Layer 0, machine proper, 6,897 pruning-only
+  (0.46%) / 5,178 shared (0.35%) (`STILL-CHECKER-DT-PROP.md`).
+  Design in `prop-weights-kernel-design.md`, build log in
+  `prop-weights-kernel-build-log.md`.

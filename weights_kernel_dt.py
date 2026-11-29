@@ -55,7 +55,7 @@ import kernel_dt as kdt  # noqa: E402  (the sealed plain kernel; read-only here)
 MAX_DEPTH = 10                      # measured: deepest suite term is depth 10
 N_SLOTS = 2 ** (MAX_DEPTH + 1) - 1  # 2047
 
-KINDS = ["LAM", "PI", "APP", "VAR", "TYPE", "NAT",
+KINDS = ["LAM", "PI", "APP", "VAR", "TYPE", "PROP", "NAT",
          "ZERO", "SUCC", "REC", "REC3", "REC2", "EMPTY"]
 KIND = {k: i for i, k in enumerate(KINDS)}
 N_KINDS = len(KINDS)
@@ -170,6 +170,9 @@ FRAME_KINDS = [
     "CMP_REC_S", "CMP_REC_T", "CMP_ETA", "CMP_ETA_W", "CMP_ETA_D",
     "CMP_ETA_B", "CMP_ETA_R",
     "WALK_DONE", "ENTRY_VALID", "ENTRY_VALID_W", "ENTRY_DEFEQ",
+    # rung 3 (Prop): threaded-type comparison
+    "CMP_TY", "CMP_TY_W", "CMP_APP_TY", "CMP_APP_TY_W",
+    "CMP_REC_B_BUILD", "CMP_REC_S_BUILD",
 ]
 FRAME_KIND = {k: i for i, k in enumerate(FRAME_KINDS)}
 N_FRAME_KINDS = len(FRAME_KINDS)
@@ -280,6 +283,8 @@ def named_to_debruijn(term, env=()):
                 named_to_debruijn(term[2], env))
     if t == "type":
         return ("type", term[1])
+    if t == "prop":
+        return ("prop",)
     if t == "nat":
         return ("nat",)
     if t == "zero":
@@ -316,6 +321,8 @@ def debruijn_to_named(term, env=()):
                 debruijn_to_named(term[2], env))
     if t == "type":
         return ("type", term[1])
+    if t == "prop":
+        return ("prop",)
     if t == "nat":
         return ("nat",)
     if t == "zero":
@@ -333,7 +340,7 @@ def debruijn_to_named(term, env=()):
 def tree_depth_db(term):
     """Depth of a de Bruijn tuple under the binary layout (Rec chain +2)."""
     t = term[0]
-    if t in ("var", "type", "nat", "zero"):
+    if t in ("var", "type", "prop", "nat", "zero"):
         return 0
     if t == "lam":
         return 1 + max(tree_depth_db(term[1]), tree_depth_db(term[2]))
@@ -373,6 +380,8 @@ def encode_db(term, tree=None, ptr=0):
         encode_db(term[2], tree, right_ptr(ptr))
     elif t == "type":
         write_node(tree, ptr, "TYPE", term[1], 0)
+    elif t == "prop":
+        write_node(tree, ptr, "PROP")
     elif t == "nat":
         write_node(tree, ptr, "NAT")
     elif t == "zero":
@@ -410,6 +419,8 @@ def decode_tree(tree, ptr=0):
                 decode_tree(tree, right_ptr(ptr)))
     if kind == "TYPE":
         return ("type", level)
+    if kind == "PROP":
+        return ("prop",)
     if kind == "NAT":
         return ("nat",)
     if kind == "ZERO":
@@ -429,7 +440,7 @@ def decode_tree(tree, ptr=0):
 def subtree_depth(tree, ptr=0):
     """Depth of the subtree at ptr (0 for a leaf)."""
     kind, _, _ = tree[ptr]
-    if kind in ("VAR", "TYPE", "NAT", "ZERO", "EMPTY"):
+    if kind in ("VAR", "TYPE", "PROP", "NAT", "ZERO", "EMPTY"):
         return 0
     if kind in ("LAM", "PI", "APP", "SUCC"):
         d = 0
@@ -447,7 +458,7 @@ def subtree_depth(tree, ptr=0):
 
 def count_nodes(tree, ptr=0):
     kind, _, _ = tree[ptr]
-    if kind in ("VAR", "TYPE", "NAT", "ZERO", "EMPTY"):
+    if kind in ("VAR", "TYPE", "PROP", "NAT", "ZERO", "EMPTY"):
         return 1 if kind != "EMPTY" else 0
     if kind in ("LAM", "PI", "APP"):
         return 1 + count_nodes(tree, left_ptr(ptr)) + count_nodes(tree, right_ptr(ptr))
@@ -520,10 +531,10 @@ def ptr_onehot(p):
 #     register not in _live_regs() (plus the registers allocated in
 #     the current step, which may not be stored in state yet). A freed
 #     register's tree is reset to empty on re-allocation, so no stale
-#     content survives. The pool size is POOL_SIZE (16): the complete
-#     liveness measurement says at most 15 registers are live at once
-#     (worst case "eta through check"), so 16 fits with one spare.
-#     The register file is now 16 x 49,128 = 786,048 dims as a flat
+#     content survives. The pool size is POOL_SIZE (18): the complete
+#     liveness measurement says at most 17 registers are live at once
+#     (worst case "stuck Rec is itself"), so 18 fits with one spare.
+#     The register file is now 18 x 51,175 = 921,150 dims as a flat
 #     state vector, down from 180 x 49,128 = 8,843,040. If the pool
 #     ever exhausts, _alloc raises — a real signal that the liveness
 #     function missed a source, or the pool is too small — it never
@@ -546,7 +557,11 @@ def ptr_onehot(p):
 #     The two motive regressions must land at ("motive",) / "not-a-type".
 # ---------------------------------------------------------------------------
 
-POOL_SIZE = 16  # bounded register file; measured max live is 15
+POOL_SIZE = 18  # bounded register file; measured max live is 17
+# (rung 3, threaded-type flow: the Rec step-type infer inside a CMP_TY
+# holds 17 live; pool = peak live + 1, the rung-2 convention which
+# set 16 from a peak live of 15). Pool 17 also passes the 72-case
+# bar, but carries zero margin at the peak; 18 keeps one spare.
 N_REG = POOL_SIZE  # (kept name for the harness / status docs)
 
 
@@ -568,7 +583,7 @@ def rec_target_ptr(p):
 
 class RefMachine:
     def __init__(self, term_db, ty_db=None, ctx_types=None, entry="check",
-                 max_steps=200000, pool_size=POOL_SIZE):
+                 max_steps=200000, pool_size=POOL_SIZE, defeq_ty_db=None):
         """term_db, ty_db: de Bruijn tuples. ctx_types: list of de Bruijn
         type tuples in insertion order (outermost first). entry: the
         public entry — "check" | "infer" | "defeq". pool_size: the
@@ -603,6 +618,15 @@ class RefMachine:
         self.res_sel, self.res_ptr = -1, 0
         self.res_bool = None
         self.res_level = None
+        # rung 3 (Prop): threaded type for the next defeq, or None.
+        # Set by the App/eta/Rec defeq branches (and by the defeq
+        # entry's ty input); consumed and cleared by _step_compare
+        # into a CMP_TY frame.
+        self.cmp_ty = None
+        # The frame whose handler is currently running (popped by
+        # _step_return, still being read): its refs stay live until
+        # the handler returns. See _live_regs.
+        self._handler_fr = None
         self.steps = 0
         self.max_steps = max_steps
         self.fail_path = ()
@@ -625,6 +649,13 @@ class RefMachine:
         elif entry == "defeq":
             self.fsel, self.fptr = 0, 0
             self.asel, self.aptr = 1, 0
+            if defeq_ty_db is not None:
+                # Optional threaded type (OQ3, added): materialise it
+                # into a register and thread it into the first
+                # comparison, as kernel_dt defeq(ty=...) does.
+                r = self._alloc()
+                self.regs[r] = encode_db(defeq_ty_db)
+                self.cmp_ty = (self._sel_of_reg(r), 0)
             self.mode = "COMPARE"
         else:
             raise ValueError("unknown entry %r" % entry)
@@ -723,10 +754,24 @@ class RefMachine:
                 live.add(fr[8])          # walk dest (a register index)
             if fr[0] in self.SMALLS_REF_FRAMES:
                 add_sel(fr[5])           # smalls (sel, ptr) ref
+        if self._handler_fr is not None:
+            # The frame whose handler is running: popped, but its
+            # refs are still being read.
+            fr = self._handler_fr
+            for ref in (fr[1], fr[2], fr[3], fr[4]):
+                add_ref(ref)
+            if isinstance(fr[7], int) and fr[7] >= 0:
+                live.add(fr[7])          # saved dest
+            if isinstance(fr[8], int) and fr[8] >= 0:
+                live.add(fr[8])          # walk dest
+            if fr[0] in self.SMALLS_REF_FRAMES:
+                add_sel(fr[5])           # smalls (sel, ptr) ref
         for ref in self.ctx:
             add_ref(ref)
         if isinstance(self.dest, int) and self.dest >= 0:
             live.add(self.dest)
+        if self.cmp_ty is not None:
+            add_sel(self.cmp_ty[0])
         add_sel(self.res_sel)
         add_sel(self.fsel)
         add_sel(self.asel)
@@ -884,6 +929,11 @@ class RefMachine:
             write_node(self.regs[self.dest], 0, "TYPE", 0, 0)
             self._return(res_sel=self._sel_of_reg(self.dest), res_ptr=0)
             return
+        if kind == "PROP":
+            # Prop : Type 0 (Prop is a leaf sort, like NAT/ZERO).
+            write_node(self.regs[self.dest], 0, "TYPE", 0, 0)
+            self._return(res_sel=self._sel_of_reg(self.dest), res_ptr=0)
+            return
         if kind == "ZERO":
             write_node(self.regs[self.dest], 0, "NAT")
             self._return(res_sel=self._sel_of_reg(self.dest), res_ptr=0)
@@ -1005,6 +1055,17 @@ class RefMachine:
     def _step_compare(self):
         l_ref = (self.fsel, self.fptr)
         r_ref = (self.asel, self.aptr)
+        if self.cmp_ty is not None:
+            # Threaded type check first: infer the threaded type,
+            # whnf the result, fire iff it is Prop.
+            ty_ref = self.cmp_ty
+            self._push_frame("CMP_TY", (l_ref, r_ref, ty_ref), (0, 0))
+            self.cmp_ty = None
+            d = self._alloc()
+            self.dest = d
+            self.fsel, self.fptr = ty_ref
+            self.mode = "INFER"
+            return
         self._push_frame("CMP_W_L", (l_ref, r_ref, None), (0, 0))
         self.fsel, self.fptr = l_ref
         self.mode = "WHNF"
@@ -1037,7 +1098,7 @@ class RefMachine:
             write_node(dtree, dptr, "VAR", 0,
                        idx + shift if idx >= cutoff else idx)
             return
-        if kind in ("TYPE", "NAT", "ZERO"):
+        if kind in ("TYPE", "PROP", "NAT", "ZERO"):
             write_node(dtree, dptr, kind, level, 0)
             return
         if kind in ("LAM", "PI"):
@@ -1092,7 +1153,7 @@ class RefMachine:
             else:
                 write_node(dtree, dptr, "VAR", 0, idx)
             return
-        if kind in ("TYPE", "NAT", "ZERO"):
+        if kind in ("TYPE", "PROP", "NAT", "ZERO"):
             write_node(dtree, dptr, kind, level, 0)
             return
         if kind in ("LAM", "PI"):
@@ -1149,10 +1210,17 @@ class RefMachine:
         # The handler runs after its frame was popped; an error it
         # raises is at that frame's segment, so remember it for _error.
         self._handler_seg = FRAME_SEG.get(kind)
+        # The popped frame is still being read by its handler: its
+        # refs stay live until the handler returns, so a sweep in the
+        # handler cannot free them (the eta App-build gap: the Lam
+        # and neutral live only in the popped CMP_ETA_D frame while
+        # _ret_cmp_eta_d allocates).
+        self._handler_fr = fr
         try:
             handler(fr, r1, r2, r3, s1, s2)
         finally:
             self._handler_seg = None
+            self._handler_fr = None
 
     # -- RETURN handlers -----------------------------------------------------
 
@@ -1164,7 +1232,7 @@ class RefMachine:
 
     def _ret_entry_valid_w(self, fr, r1, r2, r3, s1, s2):
         # res = whnf(expected type's type). Must be a universe.
-        if self._kind(self.res_sel, self.res_ptr) != "TYPE":
+        if self._kind(self.res_sel, self.res_ptr) not in ("PROP", "TYPE"):
             self._error("not-a-type")
             return
         term_ref = r1  # (INPUT, 0)
@@ -1178,7 +1246,7 @@ class RefMachine:
 
     def _ret_lam_ty_w(self, fr, r1, r2, r3, s1, s2):
         # res = whnf(binder type's type). Must be a universe.
-        if self._kind(self.res_sel, self.res_ptr) != "TYPE":
+        if self._kind(self.res_sel, self.res_ptr) not in ("PROP", "TYPE"):
             self._error("not-a-type")
             return
         ty_ref, body_ref = r1, r2
@@ -1219,10 +1287,13 @@ class RefMachine:
 
     def _ret_pi_dom_w(self, fr, r1, r2, r3, s1, s2):
         # res = whnf(domain type). Must be a universe at level i.
-        if self._kind(self.res_sel, self.res_ptr) != "TYPE":
+        if self._kind(self.res_sel, self.res_ptr) not in ("PROP", "TYPE"):
             self._error("not-a-type")
             return
-        i = self._node(self.res_sel, self.res_ptr)[1]
+        # Impredicative Pi: a Prop domain sorts at level -1.
+        kind = self._kind(self.res_sel, self.res_ptr)
+        i = -1 if kind == "PROP" else self._node(
+            self.res_sel, self.res_ptr)[1]
         ty_ref, body_ref = r1, r2
         self.ctx.insert(0, ty_ref)
         if len(self.ctx) > self.max_ctx:
@@ -1241,14 +1312,20 @@ class RefMachine:
         self.mode = "WHNF"
 
     def _ret_pi_body_w(self, fr, r1, r2, r3, s1, s2):
-        # res = whnf(codomain type). Must be a universe at level j.
-        if self._kind(self.res_sel, self.res_ptr) != "TYPE":
+        # res = whnf(codomain type). Must be a sort (Prop or a
+        # universe). If Prop, the Pi is Prop (impredicative);
+        # else it is TYPE(max(s1, j)).
+        kind = self._kind(self.res_sel, self.res_ptr)
+        if kind not in ("PROP", "TYPE"):
             self._error("not-a-type")
             return
-        j = self._node(self.res_sel, self.res_ptr)[1]
         self.ctx.pop(0)
         d = self.dest
-        write_node(self.regs[d], 0, "TYPE", max(s1, j), 0)
+        if kind == "PROP":
+            write_node(self.regs[d], 0, "PROP")
+        else:
+            j = self._node(self.res_sel, self.res_ptr)[1]
+            write_node(self.regs[d], 0, "TYPE", max(s1, j), 0)
         self._return(res_sel=self._sel_of_reg(d), res_ptr=0)
 
     def _ret_app_f(self, fr, r1, r2, r3, s1, s2):
@@ -1331,7 +1408,7 @@ class RefMachine:
 
     def _ret_rec_m_c(self, fr, r1, r2, r3, s1, s2):
         # res = whnf(motive codomain). Must BE a universe tag.
-        if self._kind(self.res_sel, self.res_ptr) != "TYPE":
+        if self._kind(self.res_sel, self.res_ptr) not in ("PROP", "TYPE"):
             self._error("not-a-type")
             return
         # Build App(motive, Zero) — the base's expected type.
@@ -1599,6 +1676,11 @@ class RefMachine:
             self.fsel, self.fptr = neutral_ref
             self.mode = "INFER"
             return
+        if lk == "PROP" and rk == "PROP":
+            # Proof irrelevance: any two proofs of the same Prop are
+            # definitionally equal.
+            self._return(res_bool=True)
+            return
         if lk == "VAR" and rk == "VAR":
             li = self._node(lw[0], lw[1])[2]
             ri = self._node(rw[0], rw[1])[2]
@@ -1616,10 +1698,18 @@ class RefMachine:
             self.mode = "COMPARE"
             return
         if lk == "APP" and rk == "APP":
-            self._push_frame("CMP_APP_L", (lw, rw, None), (0, 0))
+            # Compare funcs first, args after — but infer the left
+            # func's type first: if it is a Pi, the args share its
+            # domain (CMP_APP_TY flow). The focus is the FUNC (left
+            # child of lw), not the whole App: inferring the App
+            # would give its codomain, not the Pi (design §1.6 site 1
+            # says "focus = lw" but means the func — the kernel
+            # infers t_w.func, and F1 needs the Pi here).
+            self._push_frame("CMP_APP_TY", (lw, rw, None), (0, 0))
+            d = self._alloc()
+            self.dest = d
             self.fsel, self.fptr = (lw[0], left_ptr(lw[1]))
-            self.asel, self.aptr = (rw[0], left_ptr(rw[1]))
-            self.mode = "COMPARE"
+            self.mode = "INFER"
             return
         if lk == "NAT" and rk == "NAT":
             self._return(res_bool=True)
@@ -1681,6 +1771,9 @@ class RefMachine:
             self._return(res_bool=False)
             return
         lw, rw = r1, r2
+        # The args share the domain carried in the frame's r3
+        # (None when the func type was not a Pi).
+        self.cmp_ty = r3
         self._push_frame("CMP_APP_R", (lw, rw, None), (0, 0))
         self.fsel, self.fptr = (lw[0], right_ptr(lw[1]))
         self.asel, self.aptr = (rw[0], right_ptr(rw[1]))
@@ -1697,20 +1790,46 @@ class RefMachine:
             self._return(res_bool=False)
             return
         lw, rw = r1, r2
-        self._push_frame("CMP_REC_B", (lw, rw, None), (0, 0))
-        self.fsel, self.fptr = (lw[0], rec_base_ptr(lw[1]))
-        self.asel, self.aptr = (rw[0], rec_base_ptr(rw[1]))
-        self.mode = "COMPARE"
+        # Build App(motive, Zero) and compare the bases at that
+        # type: the Rec's bases are compared under the motive.
+        mot_ref = (lw[0], rec_motive_ptr(lw[1]))
+        d = self._alloc()
+        write_node(self.regs[d], 0, "APP")
+        write_node(self.regs[d], right_ptr(0), "ZERO")
+        self._start_walk("CMP_REC_B_BUILD", (lw, rw, mot_ref), (0, 0),
+                         [("COPY", mot_ref[0], mot_ref[1],
+                           self._sel_of_reg(d), left_ptr(0), 0, 0, -1, 0)],
+                         wdst=d)
 
     def _ret_cmp_rec_b(self, fr, r1, r2, r3, s1, s2):
         if not self.res_bool:
             self._return(res_bool=False)
             return
         lw, rw = r1, r2
-        self._push_frame("CMP_REC_S", (lw, rw, None), (0, 0))
-        self.fsel, self.fptr = (lw[0], rec_step_ptr(lw[1]))
-        self.asel, self.aptr = (rw[0], rec_step_ptr(rw[1]))
-        self.mode = "COMPARE"
+        # Build the step type (the same Pi skeleton _ret_rec_base
+        # builds for the infer path) and compare the steps at it.
+        mot_ref = (lw[0], rec_motive_ptr(lw[1]))
+        d = self._alloc()
+        ds = self._sel_of_reg(d)
+        write_node(self.regs[d], 0, "PI")
+        write_node(self.regs[d], left_ptr(0), "NAT")
+        write_node(self.regs[d], right_ptr(0), "PI")
+        write_node(self.regs[d], left_ptr(right_ptr(0)), "APP")
+        write_node(self.regs[d], right_ptr(left_ptr(right_ptr(0))),
+                   "VAR", 0, 0)
+        write_node(self.regs[d], right_ptr(right_ptr(0)), "APP")
+        write_node(self.regs[d], right_ptr(right_ptr(right_ptr(0))),
+                   "SUCC")
+        write_node(self.regs[d],
+                   left_ptr(right_ptr(right_ptr(right_ptr(0)))),
+                   "VAR", 0, 1)
+        self._start_walk(
+            "CMP_REC_S_BUILD", (lw, rw, mot_ref), (0, 0),
+            [("COPY", mot_ref[0], mot_ref[1], ds,
+              left_ptr(left_ptr(right_ptr(0))), 1, 0, -1, 0),
+             ("COPY", mot_ref[0], mot_ref[1], ds,
+              left_ptr(right_ptr(right_ptr(0))), 2, 0, -1, 0)],
+            wdst=d)
 
     def _ret_cmp_rec_s(self, fr, r1, r2, r3, s1, s2):
         if not self.res_bool:
@@ -1720,6 +1839,65 @@ class RefMachine:
         self._push_frame("CMP_REC_T", (lw, rw, None), (0, 0))
         self.fsel, self.fptr = (lw[0], rec_target_ptr(lw[1]))
         self.asel, self.aptr = (rw[0], rec_target_ptr(rw[1]))
+        self.mode = "COMPARE"
+
+    def _ret_cmp_ty(self, fr, r1, r2, r3, s1, s2):
+        # res = the threaded type's type. Whnf it; the Prop test
+        # happens in _ret_cmp_ty_w.
+        self._push_frame("CMP_TY_W", (r1, r2, None), (0, 0))
+        self.fsel, self.fptr = self.res_sel, self.res_ptr
+        self.mode = "WHNF"
+
+    def _ret_cmp_ty_w(self, fr, r1, r2, r3, s1, s2):
+        # res = whnf(threaded type's type). Fire iff it is Prop.
+        if self._kind(self.res_sel, self.res_ptr) == "PROP":
+            self._return(res_bool=True)
+            return
+        # Otherwise resume structural comparison on the pre-whnf
+        # (l, r) carried in the frame — never res, which holds the
+        # whnf'd sort (bug-1 analog).
+        self._push_frame("CMP_W_L", (r1, r2, None), (0, 0))
+        self.fsel, self.fptr = r1
+        self.mode = "WHNF"
+
+    def _ret_cmp_app_ty(self, fr, r1, r2, r3, s1, s2):
+        # res = the left func's type (inferred). Whnf it.
+        self._push_frame("CMP_APP_TY_W", (r1, r2, None), (0, 0))
+        self.fsel, self.fptr = self.res_sel, self.res_ptr
+        self.mode = "WHNF"
+
+    def _ret_cmp_app_ty_w(self, fr, r1, r2, r3, s1, s2):
+        # res = whnf(left func type). If a Pi, the funcs share that
+        # Pi type and the args share its domain.
+        lw, rw = r1, r2
+        if self._kind(self.res_sel, self.res_ptr) == "PI":
+            dom_ref = (self.res_sel, left_ptr(self.res_ptr))
+            self._push_frame("CMP_APP_L", (lw, rw, dom_ref), (0, 0))
+            self.cmp_ty = (self.res_sel, self.res_ptr)
+        else:
+            self._push_frame("CMP_APP_L", (lw, rw, None), (0, 0))
+        self.fsel, self.fptr = (lw[0], left_ptr(lw[1]))
+        self.asel, self.aptr = (rw[0], left_ptr(rw[1]))
+        self.mode = "COMPARE"
+
+    def _ret_cmp_rec_b_build(self, fr, r1, r2, r3, s1, s2):
+        # The App(motive, Zero) build finished; it is in regs[fr[8]].
+        lw, rw = r1, r2
+        app_ref = (self._sel_of_reg(fr[8]), 0)
+        self._push_frame("CMP_REC_B", (lw, rw, app_ref), (0, 0))
+        self.cmp_ty = app_ref
+        self.fsel, self.fptr = (lw[0], rec_base_ptr(lw[1]))
+        self.asel, self.aptr = (rw[0], rec_base_ptr(rw[1]))
+        self.mode = "COMPARE"
+
+    def _ret_cmp_rec_s_build(self, fr, r1, r2, r3, s1, s2):
+        # The step-type build finished; it is in regs[fr[8]].
+        lw, rw = r1, r2
+        step_ref = (self._sel_of_reg(fr[8]), 0)
+        self._push_frame("CMP_REC_S", (lw, rw, step_ref), (0, 0))
+        self.cmp_ty = step_ref
+        self.fsel, self.fptr = (lw[0], rec_step_ptr(lw[1]))
+        self.asel, self.aptr = (rw[0], rec_step_ptr(rw[1]))
         self.mode = "COMPARE"
 
     def _ret_cmp_rec_t(self, fr, r1, r2, r3, s1, s2):
@@ -1738,11 +1916,13 @@ class RefMachine:
             return
         lam_ref, neutral_ref = r1, r2
         dom_ref = (self.res_sel, left_ptr(self.res_ptr))
+        cod_ref = (self.res_sel, right_ptr(self.res_ptr))
         lam_ty_ref = (lam_ref[0], left_ptr(lam_ref[1]))
-        # The domain ref rides in the frame's 3rd ref: the COMPARE
-        # below clobbers res_*, so _ret_cmp_eta_d cannot recover it
-        # from res.
-        self._push_frame("CMP_ETA_D", (lam_ref, neutral_ref, dom_ref),
+        # The domain ref rides in the frame's 3rd ref and the
+        # codomain in the 4th: the COMPARE below clobbers res_*, so
+        # _ret_cmp_eta_d cannot recover either from res.
+        self._push_frame("CMP_ETA_D",
+                         (lam_ref, neutral_ref, dom_ref, cod_ref),
                          (0, 0))
         self.fsel, self.fptr = lam_ty_ref
         self.asel, self.aptr = dom_ref
@@ -1759,21 +1939,31 @@ class RefMachine:
         if len(self.ctx) > self.max_ctx:
             self.max_ctx = len(self.ctx)
         lam_body_ref = (lam_ref[0], right_ptr(lam_ref[1]))
+        cod_ref = fr[4]
         # Build App(shift(neutral, 1), Var 0) into a fresh register.
         d = self._alloc()
         write_node(self.regs[d], 0, "APP")
         write_node(self.regs[d], right_ptr(0), "VAR", 0, 0)
-        self._start_walk("CMP_ETA_B", (lam_body_ref, None, None),
+        # The eta bodies are compared at the codomain type — a plain
+        # COPY of the codomain (no substitution walk).
+        bty = self._alloc()
+        body_ty_ref = (self._sel_of_reg(bty), 0)
+        self._start_walk("CMP_ETA_B", (lam_body_ref, body_ty_ref, None),
                          (0, 0),
                          [("COPY", neutral_ref[0], neutral_ref[1],
-                           self._sel_of_reg(d), left_ptr(0), 1, 0, -1, 0)],
+                           self._sel_of_reg(d), left_ptr(0), 1, 0, -1, 0),
+                          ("COPY", cod_ref[0], cod_ref[1],
+                           self._sel_of_reg(bty), 0, 0, 0, -1, 0)],
                          wdst=d)
 
     def _ret_cmp_eta_b(self, fr, r1, r2, r3, s1, s2):
         # The App build finished; compare the bodies.
         lam_body_ref = r1
+        body_ty_ref = r2
         app_ref = (self._sel_of_reg(fr[8]), 0)
         self._push_frame("CMP_ETA_R", (None, None, None), (0, 0))
+        # The bodies are compared at the codomain type (plain COPY).
+        self.cmp_ty = body_ty_ref
         self.fsel, self.fptr = lam_body_ref
         self.asel, self.aptr = app_ref
         self.mode = "COMPARE"
@@ -1785,16 +1975,47 @@ class RefMachine:
     def _ret_walk_done(self, fr, r1, r2, r3, s1, s2):
         self._return(res_sel=self._sel_of_reg(fr[8]), res_ptr=0)
 
-    # -- error catching (eta) -------------------------------------------------
-    # A non-fuel error while a CMP_ETA frame is on the stack is the
-    # kernel's caught CheckError: the defeq that dispatched to eta is
-    # False. Unwind to that defeq's CMP_W_R frame and return False.
+    # -- error catching -------------------------------------------------------
+    # A non-fuel error while a catchable frame is on the stack is the
+    # kernel's caught CheckError. Topmost catchable frame wins.
+    # CMP_TY / CMP_TY_W (entry type-check infer/whnf failure) and
+    # CMP_APP_TY / CMP_APP_TY_W (func-type infer/whnf failure) resume
+    # untyped structural comparison on the frame-carried (l, r).
+    # CMP_ETA keeps its existing resumption: the defeq that dispatched
+    # to eta is False. Fuel is never caught.
 
     def _try_catch_error(self):
         if self.mode != "ERROR" or self.fail_kind == "fuel":
             return False
         for i in range(len(self.ctrl) - 1, -1, -1):
-            if self.ctrl[i][0] == "CMP_ETA":
+            kind = self.ctrl[i][0]
+            if kind in ("CMP_TY", "CMP_TY_W"):
+                # Entry type-check infer/whnf failure: fall back to
+                # structural comparison on the carried (l, r).
+                fr = self.ctrl[i]
+                l_ref, r_ref = fr[1], fr[2]
+                del self.ctrl[i:]
+                self.fail_path = ()
+                self.fail_kind = "none"
+                self._push_frame("CMP_W_L", (l_ref, r_ref, None), (0, 0))
+                self.fsel, self.fptr = l_ref
+                self.mode = "WHNF"
+                return True
+            if kind in ("CMP_APP_TY", "CMP_APP_TY_W"):
+                # Func-type infer/whnf failure: compare the funcs
+                # directly, untyped.
+                fr = self.ctrl[i]
+                lw, rw = fr[1], fr[2]
+                del self.ctrl[i:]
+                self.fail_path = ()
+                self.fail_kind = "none"
+                self.cmp_ty = None
+                self._push_frame("CMP_APP_L", (lw, rw, None), (0, 0))
+                self.fsel, self.fptr = (lw[0], left_ptr(lw[1]))
+                self.asel, self.aptr = (rw[0], left_ptr(rw[1]))
+                self.mode = "COMPARE"
+                return True
+            if kind == "CMP_ETA":
                 # The CMP_W_R that dispatched this eta is directly
                 # below it; unwind to just below that CMP_W_R.
                 j = i - 1
@@ -1832,6 +2053,8 @@ def kdt_to_db(term, env=()):
                 kdt_to_db(term.arg, env))
     if isinstance(term, kdt.Type):
         return ("type", term.level)
+    if isinstance(term, kdt.Prop):
+        return ("prop",)
     if isinstance(term, kdt.Nat):
         return ("nat",)
     if isinstance(term, kdt.Zero):
@@ -1860,13 +2083,17 @@ def convert_case(term, ty, ctx):
     return term_db, ty_db, ctx_types
 
 
-def convert_defeq(t, u, ctx):
+def convert_defeq(t, u, ctx, ty=None):
+    """(t, u, ctx, ty) -> (t_db, u_db, ctx_types_db, ty_db).
+    ty is the optional threaded type for the defeq entry (OQ3,
+    added): converted with the same env; None when not threaded."""
     names = list(ctx.keys())
     ctx_types = []
     for i, name in enumerate(names):
         ctx_types.append(kdt_to_db(ctx[name], tuple(names[:i])))
     env = tuple(names)
-    return (kdt_to_db(t, env), kdt_to_db(u, env), ctx_types)
+    ty_db = kdt_to_db(ty, env) if ty is not None else None
+    return (kdt_to_db(t, env), kdt_to_db(u, env), ctx_types, ty_db)
 
 
 def run_ref_check(term_db, ty_db, ctx_types, max_steps=200000):
@@ -1888,9 +2115,9 @@ def run_ref_infer(term_db, ctx_types, max_steps=200000):
     return None, {"path": m.fail_path, "kind": m.fail_kind}, m
 
 
-def run_ref_defeq(t_db, u_db, ctx_types, max_steps=200000):
+def run_ref_defeq(t_db, u_db, ctx_types, max_steps=200000, ty_db=None):
     m = RefMachine(t_db, u_db, ctx_types, entry="defeq",
-                   max_steps=max_steps)
+                   max_steps=max_steps, defeq_ty_db=ty_db)
     mode = m.run()
     if mode == "HALT":
         return m.res_bool, None, m
@@ -1909,6 +2136,7 @@ def build_cases():
     want) where want is (path, kind). defeq_case: (name, t, u, ctx, want)."""
     import test_kernel_dt as T1
     import test_kernel_dt_nat as T2
+    import test_kernel_dt_prop as T3
     k = kdt
     A, B, C = T1.A, T1.B, T1.C
     T0, T1u = T1.T0, T1.T1
@@ -1991,6 +2219,45 @@ def build_cases():
          k.Succ(k.Lam("x", A, k.Var("x"))), N, ctx_a,
          (("pred",), "mismatch")),
         ("Zero : Nat -> Nat", Z, arr(N, N), {}, ((), "mismatch")),
+        # rung 3: Prop (15 accept + 3 reject)
+        ("Prop : Type 0", T3.PROP, T0, {}, None),
+        ("False : Prop", T3.FALSE, T3.PROP, {}, None),
+        ("True : Prop", T3.TRUE, T3.PROP, {}, None),
+        ("True's proof: λ P:Prop. λ x:P. x",
+         k.Lam("P", T3.PROP, k.Lam("x", T3.P, k.Var("x"))), T3.TRUE,
+         {}, None),
+        ("False elimination: λ f:False. f (A -> A)",
+         k.Lam("f", T3.FALSE, k.App(k.Var("f"), arr(T3.A, T3.A))),
+         arr(T3.FALSE, arr(T3.A, T3.A)), T3.ctx_a, None),
+        ("P -> P : Prop", k.Pi("_", T3.P, T3.P), T3.PROP, T3.ctx_p,
+         None),
+        ("λ x:P. x : P -> P (Prop as a binder type)",
+         k.Lam("x", T3.P, k.Var("x")), k.Pi("_", T3.P, T3.P),
+         T3.ctx_p, None),
+        ("Π A:Type 0. (A -> False) -> False : Prop",
+         k.Pi("A", T0, k.Pi("_", arr(k.Var("A"), T3.FALSE),
+                         T3.FALSE)), T3.PROP, {}, None),
+        ("Π A:Type 0. A -> A : Type 1 (predicative control)",
+         k.Pi("A", T0, arr(k.Var("A"), k.Var("A"))), T1u, {}, None),
+        ("Π x:Nat. (A -> A) : Prop",
+         k.Pi("x", N, arr(T3.A, T3.A)), T3.PROP, T3.ctx_a, None),
+        ("Π x:Nat. Nat : Type 0", k.Pi("x", N, N), T0, {}, None),
+        ("And A B : Prop", T3.AND, T3.PROP, T3.ctx_ab, None),
+        ("And's constructor: λ a b C f. f a b",
+         k.Lam("a", T3.A, k.Lam("b", T3.B, k.Lam("C", T3.PROP,
+             k.Lam("f", arr(T3.A, arr(T3.B, k.Var("C"))),
+                 k.App(k.App(k.Var("f"), k.Var("a")), k.Var("b")))))),
+         arr(T3.A, arr(T3.B, T3.AND)), T3.ctx_ab, None),
+        ("Rec into Prop: induction proving A -> A",
+         k.Rec(T3.motive_prop, T3.base_prop, T3.step_prop,
+               k.Var("n")), arr(T3.A, T3.A), T3.ctx_rec_prop, None),
+        ("irrelevance at the verdict: f q's term checks at f p",
+         k.Var("x"), k.App(k.Var("f"), T3.p_proof), T3.ctx_irr, None),
+        ("Prop : Prop", T3.PROP, T3.PROP, {}, ((), "mismatch")),
+        ("Type 0 : Prop", T0, T3.PROP, {}, ((), "mismatch")),
+        ("λ x:Prop. x : Nat -> Nat (binder mismatch)",
+         k.Lam("x", T3.PROP, k.Var("x")), arr(N, N), {},
+         (("binder",), "mismatch")),
     ]
     infer_cases = [
         ("binder annotation is not a type",
@@ -2011,6 +2278,23 @@ def build_cases():
         ("Rec base of the wrong type",
          k.Rec(const_motive, k.Lam("x", A, k.Var("x")), add_step, Z),
          ctx_a, (("base",), "mismatch")),
+        # rung 3: Prop (5 reject + 2 accept)
+        ("Pi codomain is not a sort: Π x:Nat. Zero",
+         k.Pi("x", N, Z), {}, (("body",), "not-a-type")),
+        ("Pi domain is not a sort: Π x:Zero. Nat",
+         k.Pi("x", Z, N), {}, (("domain",), "not-a-type")),
+        ("binder annotation is not a sort: λ x:Zero. x",
+         k.Lam("x", Z, k.Var("x")), {}, (("binder",), "not-a-type")),
+        ("motive codomain is not a sort: P : Nat -> Nat",
+         k.Rec(k.Lam("x", N, Z), Z, add_step, Z), {},
+         (("motive",), "not-a-type")),
+        ("motive codomain is neutral, not a sort",
+         k.Rec(k.Var("P"), Z, add_step, Z), T3.ctx_neutral,
+         (("motive",), "not-a-type")),
+        ("impredicative Pi infers Prop",
+         k.Pi("A", T0, k.Pi("_", arr(k.Var("A"), T3.FALSE),
+                         T3.FALSE)), {}, ("type", ("prop",))),
+        ("Prop infers Type 0", T3.PROP, {}, ("type", ("type", 0))),
     ]
     defeq_cases = [
         ("eta: f ≡ λx:A. f x", ctx_eta, k.Var("f"),
@@ -2029,12 +2313,25 @@ def build_cases():
         ("stuck Rec is itself", ctx_rec,
          k.Rec(P, k.Var("z"), k.Var("s"), k.Var("n")),
          k.Rec(P, k.Var("z"), k.Var("s"), k.Var("n")), True),
+        # rung 3: Prop (5 + 1 direct form with ty threaded, OQ3)
+        ("no type threaded: λ x y. x ≢ λ x y. y",
+         T3.ctx_a, T3.p_proof, T3.q_proof, False),
+        ("App threading: f p ≡ f q", T3.ctx_f,
+         k.App(k.Var("f"), T3.p_proof),
+         k.App(k.Var("f"), T3.q_proof), True),
+        ("App control: f p ≢ g q", T3.ctx_fg,
+         k.App(k.Var("f"), T3.p_proof),
+         k.App(k.Var("g"), T3.q_proof), False),
+        ("False ≡ False", {}, T3.FALSE, T3.FALSE, True),
+        ("False ≢ True", {}, T3.FALSE, T3.TRUE, False),
+        ("irrelevance: λ x y. x ≡ λ x y. y at A -> A -> A",
+         T3.ctx_a, T3.p_proof, T3.q_proof, True, T3.T_AA),
     ]
     return check_cases, infer_cases, defeq_cases
 
 
 def run_ref_suites(verbose=True):
-    """Run the RefMachine on all 41 suite cases; compare verdicts
+    """Run the RefMachine on all 72 suite cases; compare verdicts
     (and failure path/kind for rejections) against kernel_dt.py."""
     check_cases, infer_cases, defeq_cases = build_cases()
     results = []
@@ -2066,14 +2363,25 @@ def run_ref_suites(verbose=True):
                  "steps": m.max_steps_used}[kkey]
             if v > worst[kkey]:
                 worst[kkey] = v
-        ok = (fail is not None and tuple(fail["path"]) == tuple(want[0])
-              and fail["kind"] == want[1])
-        detail = ("rejected %r" % (fail,) if fail is not None
-                  else "inferred %r" % (ty,))
+        if want[0] == "type":
+            # Infer-accept case (rung 3): the term must infer exactly
+            # the expected de Bruijn type.
+            ok = (fail is None and ty == want[1])
+            detail = ("inferred %r" % (ty,) if fail is None
+                      else "failed %r" % (fail,))
+        else:
+            ok = (fail is not None
+                  and tuple(fail["path"]) == tuple(want[0])
+                  and fail["kind"] == want[1])
+            detail = ("rejected %r" % (fail,) if fail is not None
+                      else "inferred %r" % (ty,))
         results.append((ok, "infer  %-38s %s" % (name, detail)))
-    for name, ctx, t, u, want in defeq_cases:
-        t_db, u_db, ctx_types = convert_defeq(t, u, ctx)
-        got, fail, m = run_ref_defeq(t_db, u_db, ctx_types)
+    for case in defeq_cases:
+        name, ctx, t, u, want = case[:5]
+        ty = case[5] if len(case) > 5 else None
+        t_db, u_db, ctx_types, ty_db = convert_defeq(t, u, ctx, ty)
+        got, fail, m = run_ref_defeq(t_db, u_db, ctx_types,
+                                     ty_db=ty_db)
         for kkey in ("ctrl", "reg", "ctx", "wstack", "steps"):
             v = {"ctrl": m.max_ctrl, "reg": m.max_reg,
                  "ctx": m.max_ctx, "wstack": m.max_wstack,

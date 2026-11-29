@@ -1,0 +1,2398 @@
+{
+  "comparison": {
+    "suite_cases": {
+      "rung1": 20,
+      "nat": 21,
+      "prop": 29
+    },
+    "total_cases": 70,
+    "verdict_agreement": "70/70",
+    "verdict_agreed": 70,
+    "failure_path_agreement": "70/70",
+    "failure_path_agreed": 70,
+    "disagreements": [],
+    "path_differences": [],
+    "per_case": [
+      {
+        "name": "dependent identity: \u03bbA:Type 0. \u03bbx:A. x : \u03a0 A:Type 0. \u03a0 x:A. A",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "dependent const: \u03a0 A:Type 0. \u03a0 B:Type 0. \u03a0 x:A. \u03a0 y:B. A",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "type-level function: \u03bbA:Type 0. A -> A : \u03a0 A:Type 0. Type 0",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "conversion: \u03bbx:B. x against (\u03bbA:Type 0. A -> A) B",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "(\u03bbA:Type 0. A -> A) B is a type",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "eta through check: (K a) against H (\u03bbB:Type 0. F B)",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Type 0 : Type 1",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "\u03a0 A:Type 0. A -> A : Type 1",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "S: (A->B->C) -> (A->B) -> A -> C",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "applied dependent identity: (id_dep A) x : A",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "eta: f \u2261 \u03bbx:A. f x",
+        "suite": "rung1",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "distinct variables are not equal: f \u2262 g",
+        "suite": "rung1",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "alpha: \u03bbx:A. x \u2261 \u03bby:A. y",
+        "suite": "rung1",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "Type 0 : Type 0 (Girard)",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "expected Type 0, got Type 1"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "dependent application, wrong argument: (id_dep A) y, y : B",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "arg"
+          ],
+          "kind": "mismatch",
+          "expected": "A",
+          "actual": "B",
+          "message": "expected A, got B"
+        },
+        "my_fail": {
+          "path": [
+            "arg"
+          ],
+          "kind": "mismatch",
+          "expected": "free3",
+          "actual": "free2",
+          "message": "argument type does not match the domain"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "binder annotation is not a type: \u03bbx:f. x, f : A -> A",
+        "suite": "rung1",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(A -> A)",
+          "message": "expected a type, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(Pi x0:free3. free3)",
+          "message": "free0 is not a type (its type is (Pi x0:free3. free3))"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "type-level self-application: \u03bbA:Type 0. A A",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "body",
+            "func"
+          ],
+          "kind": "not-pi",
+          "expected": "a Pi type",
+          "actual": "Type 0",
+          "message": "applied a non-function of type Type 0"
+        },
+        "my_fail": {
+          "path": [
+            "body",
+            "func"
+          ],
+          "kind": "not-pi",
+          "expected": "a Pi type",
+          "actual": "Type 0",
+          "message": "function type is not a Pi type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "\u03a0 A:Type 0. A -> A : Type 0 (wrong universe)",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "expected Type 0, got Type 1"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "capture: (\u03bbA:Type 0. \u03bbx:A. \u03bbA:Type 0. x) B : \u03a0 x:B. \u03a0 A2:Type 0. B",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "capture: (\u03bbx:A. f x) : \u03a0 x:A. F x (body type mentions the binder)",
+        "suite": "rung1",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Nat : Type 0",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Zero : Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Succ Zero : Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Succ (Succ Zero) : Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add : Nat -> Nat -> Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add 2 3 : Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "double : Nat -> Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "induction principle: \u03bbP. \u03bbz. \u03bbs. \u03bbn. Rec P z s n",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "induction principle type : Type 1",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add 2 3 \u2261 5 (iota computes)",
+        "suite": "nat",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "add 2 3 \u2262 4",
+        "suite": "nat",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "double 2 \u2261 4",
+        "suite": "nat",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "iota on Zero: Rec P z s Zero \u2261 z",
+        "suite": "nat",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "stuck Rec is itself: Rec P z s n \u2261 Rec P z s n",
+        "suite": "nat",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "Succ of a non-Nat: Succ (\u03bbx:A. x)",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "pred"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(A -> A)",
+          "message": "expected Nat, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "pred"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(Pi x0:free0. free0)",
+          "message": "successor predecessor is not a Nat"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive is not a function: Rec Nat ...",
+        "suite": "nat",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-pi",
+          "expected": "Nat -> Type i",
+          "actual": "Type 0",
+          "message": "recursor motive has non-function type Type 0"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-pi",
+          "expected": "a Pi type",
+          "actual": "Type 0",
+          "message": "motive type is not a Pi type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is not a universe: P : Nat -> Nat",
+        "suite": "nat",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "recursor motive codomain Nat is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is neutral, not a universe",
+        "suite": "nat",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(F n)",
+          "message": "recursor motive codomain (F n) is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(free2 free0)",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Rec on a non-Nat target",
+        "suite": "nat",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "target"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(A -> A)",
+          "message": "expected Nat, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "target"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(Pi x0:free0. free0)",
+          "message": "recursor target is not a Nat"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Rec base of the wrong type",
+        "suite": "nat",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "base"
+          ],
+          "kind": "mismatch",
+          "expected": "((\u03bb_:Nat. Nat) Zero)",
+          "actual": "(A -> A)",
+          "message": "expected ((\u03bb_:Nat. Nat) Zero), got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "base"
+          ],
+          "kind": "mismatch",
+          "expected": "((lam x0:Nat. Nat) Zero)",
+          "actual": "(Pi x0:free0. free0)",
+          "message": "base case type does not match P Zero"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Zero : Nat -> Nat",
+        "suite": "nat",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "(Nat -> Nat)",
+          "actual": "Nat",
+          "message": "expected (Nat -> Nat), got Nat"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "(Pi x0:Nat. Nat)",
+          "actual": "Nat",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Prop : Type 0",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "False : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "True : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "True's proof: \u03bb P:Prop. \u03bb x:P. x",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "False elimination: \u03bb f:False. f (A -> A)",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "P -> P : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "\u03bb x:P. x : P -> P (Prop as a binder type)",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "\u03a0 A:Type 0. (A -> False) -> False : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "\u03a0 A:Type 0. A -> A : Type 1 (predicative control)",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "\u03a0 x:Nat. (A -> A) : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "\u03a0 x:Nat. Nat : Type 0",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "And A B : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "And's constructor: \u03bb a b C f. f a b",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Rec into Prop: induction proving A -> A",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "irrelevance at the verdict: f q's term checks at f p",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Prop : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 0",
+          "message": "expected Prop, got Type 0"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 0",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Type 0 : Prop",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 1",
+          "message": "expected Prop, got Type 1"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 1",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Pi codomain is not a sort: \u03a0 x:Nat. Zero",
+        "suite": "prop",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "body"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "expected a type, got Nat"
+        },
+        "my_fail": {
+          "path": [
+            "body"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "Zero is not a type (its type is Nat)"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Pi domain is not a sort: \u03a0 x:Zero. Nat",
+        "suite": "prop",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "domain"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "expected a type, got Nat"
+        },
+        "my_fail": {
+          "path": [
+            "domain"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "Zero is not a type (its type is Nat)"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "binder annotation is not a sort: \u03bb x:Zero. x",
+        "suite": "prop",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "expected a type, got Nat"
+        },
+        "my_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "Zero is not a type (its type is Nat)"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "\u03bb x:Prop. x : Nat -> Nat (binder mismatch)",
+        "suite": "prop",
+        "kind": "check_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "Prop",
+          "message": "binder type Prop does not match domain Nat"
+        },
+        "my_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "Prop",
+          "message": "lambda annotation does not match the Pi domain"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is not a sort: P : Nat -> Nat",
+        "suite": "prop",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "recursor motive codomain Nat is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is neutral, not a sort",
+        "suite": "prop",
+        "kind": "infer_or_fail",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(F n)",
+          "message": "recursor motive codomain (F n) is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(free2 free0)",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "irrelevance: \u03bb x y. x \u2261 \u03bb x y. y at A -> A -> A",
+        "suite": "prop",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": true,
+        "path_agree": true
+      },
+      {
+        "name": "no type threaded: \u03bb x y. x \u2262 \u03bb x y. y",
+        "suite": "prop",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "App threading: f p \u2261 f q",
+        "suite": "prop",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "App control: f p \u2262 g q",
+        "suite": "prop",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "False \u2261 False",
+        "suite": "prop",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      },
+      {
+        "name": "False \u2262 True",
+        "suite": "prop",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "threaded": false,
+        "path_agree": true
+      }
+    ]
+  },
+  "independent_cases": {
+    "total_cases": 80,
+    "verdict_agreement": "80/80",
+    "verdict_agreed": 80,
+    "failure_path_agreement": "80/80",
+    "failure_path_agreed": 80,
+    "disagreements": [],
+    "path_differences": [],
+    "per_case": [
+      {
+        "name": "dependent identity",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "dependent const",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "type-level function",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "conversion through a beta-redex in the expected type",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "the beta-redex is itself a type",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "eta through check (neutral head, Lam under it)",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Type 0 : Type 1",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Pi at mixed max: domain level 0, codomain level 1",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "nested universes accumulate to Type 2",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Pi over Type 1 lands at Type 2",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "S with universe variables",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "applied dependent identity",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "eta with a redex expected type",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "defeq eta: f =?= lam x. f x",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "defeq eta, symmetric: lam x. f x =?= f",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "defeq distinct variables are not equal",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "want": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "defeq alpha",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "defeq eta does not fire for a non-function neutral",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "want": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Girard: Type 0 : Type 0",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "expected Type 0, got Type 1"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Type 1 : Type 1 (wrong universe)",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 1",
+          "actual": "Type 2",
+          "message": "expected Type 1, got Type 2"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 1",
+          "actual": "Type 2",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "polymorphic identity type : Type 0 (wrong universe)",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "expected Type 0, got Type 1"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Type 0",
+          "actual": "Type 1",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "dependent application, wrong argument",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "arg"
+          ],
+          "kind": "mismatch",
+          "expected": "A",
+          "actual": "B",
+          "message": "expected A, got B"
+        },
+        "my_fail": {
+          "path": [
+            "arg"
+          ],
+          "kind": "mismatch",
+          "expected": "free3",
+          "actual": "free2",
+          "message": "argument type does not match the domain"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Pi domain is not a type",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "domain"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(A -> A)",
+          "message": "expected a type, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "domain"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(Pi x0:free3. free3)",
+          "message": "free0 is not a type (its type is (Pi x0:free3. free3))"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "binder annotation is not a type",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(A -> A)",
+          "message": "expected a type, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(Pi x0:free3. free3)",
+          "message": "free0 is not a type (its type is (Pi x0:free3. free3))"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "type-level self-application",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "body",
+            "func"
+          ],
+          "kind": "not-pi",
+          "expected": "a Pi type",
+          "actual": "Type 0",
+          "message": "applied a non-function of type Type 0"
+        },
+        "my_fail": {
+          "path": [
+            "body",
+            "func"
+          ],
+          "kind": "not-pi",
+          "expected": "a Pi type",
+          "actual": "Type 0",
+          "message": "function type is not a Pi type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Pi A:Type 0. A -> A : Type 1",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "capture a2 (sealing-pass regression)",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "dependent-family capture (sealing-pass regression)",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Nat : Type 0",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Zero : Nat",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Succ Zero : Nat",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Succ (Succ Zero) : Nat",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add : Nat -> Nat -> Nat",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add 2 3 : Nat",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "double : Nat -> Nat",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "induction principle: \u03bbP. \u03bbz. \u03bbs. \u03bbn. Rec P z s n",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "induction principle type : Type 1",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add 2 3 \u2261 5 (iota computes)",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "add 2 3 \u2262 4",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "want": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "double 2 \u2261 4",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "iota on Zero: Rec P z s Zero \u2261 z",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "stuck Rec is itself: Rec P z s n \u2261 Rec P z s n",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Succ of a non-Nat: Succ (\u03bbx:A. x)",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "pred"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(A -> A)",
+          "message": "expected Nat, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "pred"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(Pi x0:free0. free0)",
+          "message": "successor predecessor is not a Nat"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive is not a function: Rec Nat ...",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-pi",
+          "expected": "Nat -> Type i",
+          "actual": "Type 0",
+          "message": "recursor motive has non-function type Type 0"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-pi",
+          "expected": "a Pi type",
+          "actual": "Type 0",
+          "message": "motive type is not a Pi type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is not a universe: P : Nat -> Nat",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "recursor motive codomain Nat is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is neutral, not a universe",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(F n)",
+          "message": "recursor motive codomain (F n) is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(free2 free0)",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Rec on a non-Nat target",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "target"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(A -> A)",
+          "message": "expected Nat, got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "target"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "(Pi x0:free0. free0)",
+          "message": "recursor target is not a Nat"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Rec base of the wrong type",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "base"
+          ],
+          "kind": "mismatch",
+          "expected": "((\u03bb_:Nat. Nat) Zero)",
+          "actual": "(A -> A)",
+          "message": "expected ((\u03bb_:Nat. Nat) Zero), got (A -> A)"
+        },
+        "my_fail": {
+          "path": [
+            "base"
+          ],
+          "kind": "mismatch",
+          "expected": "((lam x0:Nat. Nat) Zero)",
+          "actual": "(Pi x0:free0. free0)",
+          "message": "base case type does not match P Zero"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Zero : Nat -> Nat",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "(Nat -> Nat)",
+          "actual": "Nat",
+          "message": "expected (Nat -> Nat), got Nat"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "(Pi x0:Nat. Nat)",
+          "actual": "Nat",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Prop : Type 0",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "False : Prop",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "True : Prop",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "True's proof: lam P:Prop. lam x:P. x",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "False elimination: lam f:False. f (A -> A)",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "P -> P : Prop",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "lam x:P. x : P -> P (Prop as a binder type)",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Pi A:Type 0. (A -> False) -> False : Prop",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Pi x:Nat. (A -> A) : Prop",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Pi x:Nat. Nat : Type 0",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "And A B : Prop",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "And's constructor: lam a b C f. f a b",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Rec into Prop: induction proving A -> A",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "irrelevance at the verdict: f q's term checks at f p",
+        "suite": "mine",
+        "kind": "check",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Prop : Prop",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 0",
+          "message": "expected Prop, got Type 0"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 0",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Type 0 : Prop",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 1",
+          "message": "expected Prop, got Type 1"
+        },
+        "my_fail": {
+          "path": [],
+          "kind": "mismatch",
+          "expected": "Prop",
+          "actual": "Type 1",
+          "message": "inferred type is not definitionally equal to the expected type"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Pi codomain is not a sort: Pi x:Nat. Zero",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "body"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "expected a type, got Nat"
+        },
+        "my_fail": {
+          "path": [
+            "body"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "Zero is not a type (its type is Nat)"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "Pi domain is not a sort: Pi x:Zero. Nat",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "domain"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "expected a type, got Nat"
+        },
+        "my_fail": {
+          "path": [
+            "domain"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "Zero is not a type (its type is Nat)"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "binder annotation is not a sort: lam x:Zero. x",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "expected a type, got Nat"
+        },
+        "my_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "Zero is not a type (its type is Nat)"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "lam x:Prop. x : Nat -> Nat (binder mismatch)",
+        "suite": "mine",
+        "kind": "check_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "Prop",
+          "message": "binder type Prop does not match domain Nat"
+        },
+        "my_fail": {
+          "path": [
+            "binder"
+          ],
+          "kind": "mismatch",
+          "expected": "Nat",
+          "actual": "Prop",
+          "message": "lambda annotation does not match the Pi domain"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is not a sort: P : Nat -> Nat",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "recursor motive codomain Nat is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "Nat",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "motive codomain is neutral, not a sort",
+        "suite": "mine",
+        "kind": "infer_reject",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "agree": true,
+        "ref_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(F n)",
+          "message": "recursor motive codomain (F n) is not a sort"
+        },
+        "my_fail": {
+          "path": [
+            "motive"
+          ],
+          "kind": "not-a-type",
+          "expected": "a sort (Prop or Type i)",
+          "actual": "(free2 free0)",
+          "message": "motive codomain is not a sort"
+        },
+        "path_agree": true
+      },
+      {
+        "name": "irrelevance: lam x y. x =?= lam x y. y at A -> A -> A",
+        "suite": "mine",
+        "kind": "defeq_ty",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "no type threaded: lam x y. x =/=? lam x y. y",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "want": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "App threading: f p =?= f q",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "App control: f p =/=? g q",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "want": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "False =?= False",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "False =/=? True",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": false,
+        "my_verdict": false,
+        "want": false,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "eta threading: lam x. p =?= h at Pi x:A. B (B a Prop)",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Rec-base threading: Rec P (lam x y. x) s n =?= Rec P (lam x y. y) s n",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      },
+      {
+        "name": "Rec-step threading: Rec P z (lam k r. r) n =?= Rec P z (lam k r. lam x y. y) n",
+        "suite": "mine",
+        "kind": "defeq",
+        "ref_verdict": true,
+        "my_verdict": true,
+        "want": true,
+        "agree": true,
+        "ref_fail": null,
+        "my_fail": null,
+        "path_agree": true
+      }
+    ]
+  },
+  "observer_measurement": {
+    "verdicts_agree": "70/70",
+    "strategy_probe": [
+      {
+        "name": "redex under a Pi binder (whnf 0, normalize 1)",
+        "whnf_steps": 0,
+        "normalize_steps": 1,
+        "differ": true
+      },
+      {
+        "name": "redex in an argument position (whnf 1, normalize 2)",
+        "whnf_steps": 1,
+        "normalize_steps": 2,
+        "differ": true
+      },
+      {
+        "name": "redex at the head only (whnf 1, normalize 1)",
+        "whnf_steps": 1,
+        "normalize_steps": 1,
+        "differ": false
+      },
+      {
+        "name": "nested redexes under two binders (whnf 0, normalize 2)",
+        "whnf_steps": 0,
+        "normalize_steps": 2,
+        "differ": true
+      }
+    ],
+    "note": "Step counts are the frame-dependent half: the same term takes different numbers of beta steps under head-beta whnf and full normalization."
+  },
+  "fuzz_prop": {
+    "seed": 20261126,
+    "cases": 300,
+    "verdict_agreement": "300/300",
+    "verdict_agreed": 300,
+    "verdict_plus_path_agreement": "239/300",
+    "verdict_plus_path_agreed": 239,
+    "accepts": 84,
+    "rejects": 216,
+    "same_path_different_kind": 0,
+    "different_path": 61,
+    "path_note": "The 61 path-only differences are all different-path (0 same-path-different-kind, 0 verdict diffs): the reference traverses func-first, the independent arg-first, so they report different first failures on multi-error terms. A single-error term has a unique structural path and would be reported identically by both complete checkers, so a different path entails a different error. That is the observer view's predicted frame-dependence of first-failure paths, not a disagreement -- verdicts agree 300/300."
+  },
+  "seal_verdict": {
+    "sealed": true,
+    "date": "2026-11-26",
+    "rung": 3,
+    "fragment": "Pi + universes + conversion + Nat + eliminator + Prop + impredicative Pi + proof irrelevance",
+    "comparison": "70/70 verdict, 70/70 failure-path (20 rung-1 + 21 Nat + 29 Prop suite cases, intercepted at runtime)",
+    "independent_cases": "80/80 verdict, 80/80 failure-path (28 rung-1 + 21 Nat + 31 Prop, authored from RULES_DT.md)",
+    "fuzz_prop": "300/300 verdict, 239/300 verdict+path (61 path-only, all different-path multi-error)",
+    "method": "Independent kernel (de Bruijn, arg-first, full normalization) extended for Prop from RULES_DT.md alone; the reference kernel and the three suite modules were never read -- suite cases were intercepted as runtime calls through wrappers on the reference's public entry points (exactly 70 depth-0 calls, 20/21/29 per suite).",
+    "findings": []
+  }
+}

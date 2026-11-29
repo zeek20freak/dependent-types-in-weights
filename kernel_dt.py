@@ -1,7 +1,8 @@
-"""Reference kernel for the minimal dependent fragment, v0.2 (rung 2).
+"""Reference kernel for the minimal dependent fragment, v0.3 (rung 3).
 
 Pi + universes + conversion (alpha/beta/eta) + Nat with its
-eliminator (rung 2). No Prop, no cumulativity, no universe
+eliminator (rung 2) + Prop with impredicative Pi and proof
+irrelevance (rung 3). No cumulativity, no universe
 polymorphism. Plain Python, no dependencies —
 the spec in executable form, like kernel.py for STLC.
 
@@ -19,11 +20,21 @@ That is the whole difference, and it is all of the work:
     be: eta for functions needs a type to expand against, so defeq
     is untyped except that it infers the type of a neutral when
     exactly one side is a Lam. Everything else is structural on
-    whnf'd forms.
-  * universes — Type i : Type (i+1), Pi formation takes max. No
-    Type : Type (Girard), no cumulativity (strict levels).
+    whnf'd forms. Rung 3 threads the common type at four sites
+    (App arguments, the eta-expanded body, the recursor's base and
+    step) and short-circuits when that type is a proposition —
+    proof irrelevance. The fire condition is precise: the common
+    type must BE a proposition (its own type is Prop), not be the
+    sort Prop itself.
+  * universes — Type i : Type (i+1), Pi formation takes max, except
+    impredicatively: a Pi into Prop is a Prop, whatever the domain.
+    No Type : Type (Girard), no cumulativity (strict levels).
+  * Prop — Prop : Type 0, the sort below every Type. A term P : Prop
+    is a proposition; a term p : P is a proof. No new term forms:
+    False, True, And are Pis into Prop. No new reduction.
   * Nat — Nat : Type 0; Zero : Nat; Succ n : Nat; Rec P z s n : P n
-    for a motive P : Nat -> Type i. The eliminator is the second
+    for a motive P : Nat -> Type i (or, since rung 3, Nat -> Prop:
+    induction into Prop is allowed). The eliminator is the second
     mechanism: inductive elimination, motive-dependent typing.
 
 Failure paths: infer/check raise CheckError carrying (path, kind,
@@ -137,6 +148,18 @@ class Type:
         return f"Type {self.level}"
 
 
+class Prop:
+    """Prop — the sort of propositions. Prop : Type 0."""
+    def __eq__(self, other):
+        return isinstance(other, Prop)
+
+    def __hash__(self):
+        return hash("Prop")
+
+    def __repr__(self):
+        return "Prop"
+
+
 class Nat:
     """Nat — the type of natural numbers. Nat : Type 0."""
     def __eq__(self, other):
@@ -217,7 +240,7 @@ def free_vars(t):
     if isinstance(t, Rec):
         return (free_vars(t.motive) | free_vars(t.base)
                 | free_vars(t.step) | free_vars(t.target))
-    return set()  # Type, Nat, Zero
+    return set()  # Type, Prop, Nat, Zero
 
 
 def _fresh(base, avoid):
@@ -250,7 +273,7 @@ def subst(t, x, u):
         # No binder in Rec: substitute in all four components.
         return Rec(subst(t.motive, x, u), subst(t.base, x, u),
                    subst(t.step, x, u), subst(t.target, x, u))
-    return t  # Type, Nat, Zero
+    return t  # Type, Prop, Nat, Zero
 
 
 # --- Errors, with paths ----------------------------------------------------
@@ -329,15 +352,43 @@ def whnf(t, fuel=None):
 
 # --- The kernel -------------------------------------------------------------
 
-def _level_of_type(ctx, t, path=()):
-    """infer t; it must be a universe; return its level.
-    This is the Pi-formation check and the binder-annotation check."""
+def _sort_of_type(ctx, t, path=()):
+    """infer t; it must be a sort (Prop or a universe); return the sort.
+    This is the Pi-formation check, the binder-annotation check, and
+    the public-entry check (an expected type may be a proposition
+    as well as a type)."""
     ty = infer(ctx, t, path)
     w = whnf(ty)
-    if isinstance(w, Type):
-        return w.level
+    if isinstance(w, (Prop, Type)):
+        return w
     raise CheckError(f"expected a type, got {ty}", kind="not-a-type",
-                     path=path, expected="a universe", actual=ty)
+                     path=path, expected="a sort (Prop or Type i)",
+                     actual=ty)
+
+
+def _level_of_sort(s):
+    """Prop counts as level -1 (below every Type); Type i as i."""
+    return -1 if isinstance(s, Prop) else s.level
+
+
+def _level_of_type(ctx, t, path=()):
+    """infer t; it must be a sort; return its level (Prop is -1).
+    Kept for the REPL's :decl validation and for callers that only
+    need the level."""
+    return _level_of_sort(_sort_of_type(ctx, t, path))
+
+
+def _rec_step_type(motive, ctx):
+    """The type of a recursor's step case for a motive:
+    Π n:Nat. P n -> P (Succ n). Shared by infer's Rec rule and
+    defeq's Rec case (the step's threaded type). The binders are
+    freshened against the motive's free variables and the context,
+    so a step type never shadows a context binding."""
+    nv = _fresh("n", free_vars(motive) | set(ctx))
+    rv = _fresh("r", free_vars(motive) | {nv} | set(ctx))
+    return Pi(nv, Nat(),
+              Pi(rv, App(motive, Var(nv)),
+                 App(motive, Succ(Var(nv)))))
 
 
 def infer(ctx, term, path=()):
@@ -377,13 +428,17 @@ def infer(ctx, term, path=()):
         body_type = infer(new_ctx, body, path + ("body",))
         return Pi(var, term.var_type, body_type)
     if isinstance(term, Pi):
-        # Rule: Pi formation — domain a type at level i, codomain a
-        # type at level j under the binder; the Pi lives at max(i, j).
-        i = _level_of_type(ctx, term.var_type, path + ("domain",))
+        # Rule: Pi formation — domain a sort, codomain a sort under
+        # the binder. Impredicative: if the codomain is a Prop, the
+        # Pi is a Prop, whatever the domain. Otherwise the Pi lives
+        # at Type (max i j), with a Prop domain counting as -1.
+        dom = _sort_of_type(ctx, term.var_type, path + ("domain",))
         new_ctx = dict(ctx)
         new_ctx[term.var] = term.var_type
-        j = _level_of_type(new_ctx, term.body, path + ("body",))
-        return Type(max(i, j))
+        cod = _sort_of_type(new_ctx, term.body, path + ("body",))
+        if isinstance(cod, Prop):
+            return Prop()
+        return Type(max(_level_of_sort(dom), _level_of_sort(cod)))
     if isinstance(term, App):
         # Rule: App — the function's type must whnf to a Pi; the
         # argument must have the domain type; the result is the
@@ -397,6 +452,9 @@ def infer(ctx, term, path=()):
                 expected="a Pi type", actual=func_type)
         check(ctx, term.arg, func_type_w.var_type, path + ("arg",))
         return subst(func_type_w.body, func_type_w.var, term.arg)
+    if isinstance(term, Prop):
+        # Rule: Prop — Prop : Type 0.
+        return Type(0)
     if isinstance(term, Nat):
         # Rule: Nat — Nat : Type 0.
         return Type(0)
@@ -425,33 +483,31 @@ def infer(ctx, term, path=()):
                 f"is not Nat",
                 kind="mismatch", path=path + ("motive",),
                 expected=Nat(), actual=motive_ty_w.var_type)
-        # The codomain must BE a universe — P : Nat -> Type i — not
-        # merely be a type. _level_of_type would wrongly accept a
-        # motive of type Nat -> Nat (its codomain is a type, but
-        # P n would be a natural, not a type). whnf needs no
-        # context, and the body is read under the binder; a
-        # neutral codomain (e.g. F n for a variable F) is rejected
-        # too — the codomain must normalize to a universe tag.
-        # (Caught by the independent kernel in the rung-2 sealing
+        # The codomain must BE a sort — P : Nat -> Prop or
+        # P : Nat -> Type i — not merely be a type. _level_of_type
+        # would wrongly accept a motive of type Nat -> Nat (its
+        # codomain is a type, but P n would be a natural, not a
+        # type). whnf needs no context, and the body is read under
+        # the binder; a neutral codomain (e.g. F n for a variable F)
+        # is rejected too — the codomain must normalize to a sort
+        # tag. (Caught by the independent kernel in the rung-2 sealing
         # pass, 2026-11-25: the reference accepted Nat -> Nat as
-        # a motive and only failed later, at the base check.)
+        # a motive and only failed later, at the base check. Rung 3
+        # extends the accepted sorts to Prop, for induction into
+        # Prop; the rung-2 rejections still hold.)
         cod_w = whnf(motive_ty_w.body)
-        if not isinstance(cod_w, Type):
+        if not isinstance(cod_w, (Prop, Type)):
             raise CheckError(
                 f"recursor motive codomain {motive_ty_w.body} "
-                f"is not a universe",
+                f"is not a sort",
                 kind="not-a-type", path=path + ("motive",),
-                expected="a universe (Type i)",
+                expected="a sort (Prop or Type i)",
                 actual=motive_ty_w.body)
         # z : P Zero
         check(ctx, term.base, App(term.motive, Zero()),
               path + ("base",))
         # s : Π n:Nat. P n -> P (Succ n)
-        nv = _fresh("n", free_vars(term.motive) | set(ctx))
-        rv = _fresh("r", free_vars(term.motive) | {nv} | set(ctx))
-        step_ty = Pi(nv, Nat(),
-                     Pi(rv, App(term.motive, Var(nv)),
-                        App(term.motive, Succ(Var(nv)))))
+        step_ty = _rec_step_type(term.motive, ctx)
         check(ctx, term.step, step_ty, path + ("step",))
         # n : Nat; the result is P n.
         check(ctx, term.target, Nat(), path + ("target",))
@@ -498,16 +554,30 @@ def check(ctx, term, type_, path=()):
 
 
 # --- defeq: definitional equality ------------------------------------------
-# alpha + beta + eta for functions. Untyped, except for the one place
-# eta needs a type: when exactly one side is a Lam, the other side's
-# type is inferred, and if it whnf's to a Pi the neutral is
-# eta-expanded. Every other case is structural on whnf'd forms.
+# alpha + beta + eta for functions, plus proof irrelevance (rung 3).
+# Untyped, except for the two places a type is needed: eta (expand a
+# neutral against a Pi type) and irrelevance (a common type that is
+# a proposition makes any two terms equal). defeq takes an optional
+# ty — the common type of t and u, where the caller can compute it —
+# and short-circuits when ty is a proposition: infer(ty) whnf's to
+# Prop. The fire condition is exact: ty must BE a proposition, not
+# be the sort Prop itself (Prop : Type 0, so propositions are
+# compared structurally). Threading sites: App (the function's Pi
+# type for the funcs, its domain for the args), the eta-expanded
+# body (the Pi's codomain), the recursor's base (P Zero) and step
+# (the step Pi). Everywhere else no type is passed and comparison
+# is structural. A threaded type that fails to infer (ill-typed
+# term on an error path) falls back to structural comparison,
+# never to a spurious True — except whnf fuel exhaustion, which
+# still raises.
 #
 # Termination: every recursive call is on strict subterms, except
 # the eta branch, where the Lam is consumed and the neutral gains
 # one App node — the pair's total size drops by the binder type's
 # size (>= 1). whnf terminates on well-typed terms (strong
-# normalization) with the fuel bound as backstop.
+# normalization) with the fuel bound as backstop. The irrelevance
+# infer at entry is on the type, and the App infer is on the
+# function — both are the same shape as the eta branch's infer.
 
 def _apply_var(term, z):
     """term applied to variable z: if term is a Lam, its body with
@@ -517,9 +587,22 @@ def _apply_var(term, z):
     return App(term, Var(z))
 
 
-def defeq(ctx, t, u, path=()):
+def defeq(ctx, t, u, path=(), ty=None):
     """True if t and u are definitionally equal. Returns a bool;
-    raises CheckError only on whnf fuel exhaustion."""
+    raises CheckError only on whnf fuel exhaustion. ty is the
+    common type of t and u where the caller can compute it; when
+    ty is a proposition, any two terms of that type are equal
+    (proof irrelevance)."""
+    # Proof irrelevance (rung 3): the common type is a proposition.
+    if ty is not None:
+        try:
+            ty_ty = whnf(infer(ctx, ty, path))
+        except CheckError as e:
+            if e.kind == "fuel":
+                raise
+            ty_ty = None
+        if isinstance(ty_ty, Prop):
+            return True
     t_w = whnf(t)
     u_w = whnf(u)
     if isinstance(t_w, Lam) and isinstance(u_w, Lam):
@@ -558,8 +641,12 @@ def defeq(ctx, t, u, path=()):
                    | set(ctx))
         ctx2 = dict(ctx)
         ctx2[z] = other_ty.var_type
+        # The expanded bodies share the codomain's type (with z
+        # substituted in) — thread it, so irrelevance fires when
+        # the codomain is a proposition.
+        body_ty = subst(other_ty.body, other_ty.var, Var(z))
         return defeq(ctx2, _apply_var(t_w, z), _apply_var(u_w, z),
-                     path + ("body",))
+                     path + ("body",), ty=body_ty)
     # Both non-Lam: structural on whnf'd forms.
     if isinstance(t_w, Var) and isinstance(u_w, Var):
         return t_w.name == u_w.name
@@ -578,8 +665,29 @@ def defeq(ctx, t, u, path=()):
                      subst(u_w.body, u_w.var, Var(z)),
                      path + ("body",))
     if isinstance(t_w, App) and isinstance(u_w, App):
+        # Thread the common type: infer the function's type — if it
+        # whnf's to a Pi, the funcs share that Pi type and the args
+        # share its domain. On infer failure (ill-typed term on an
+        # error path) fall back to untyped structural comparison.
+        func_ty = None
+        try:
+            func_ty = whnf(infer(ctx, t_w.func, path + ("func",)))
+        except CheckError as e:
+            if e.kind == "fuel":
+                raise
+        if isinstance(func_ty, Pi):
+            return (defeq(ctx, t_w.func, u_w.func, path + ("func",),
+                           ty=func_ty)
+                    and defeq(ctx, t_w.arg, u_w.arg, path + ("arg",),
+                              ty=func_ty.var_type))
         return (defeq(ctx, t_w.func, u_w.func, path + ("func",))
                 and defeq(ctx, t_w.arg, u_w.arg, path + ("arg",)))
+    # Prop: structural. Two propositions are equal only if they are
+    # the same proposition — irrelevance is about proofs, not
+    # propositions (their common type is the sort Prop, whose own
+    # type is Type 0, so the entry short-circuit does not fire).
+    if isinstance(t_w, Prop) and isinstance(u_w, Prop):
+        return True
     # Nat: structural. No eta for Nat — its inhabitants are
     # observed by the eliminator, not by application. Iota comes
     # free: both sides were whnf'd above, so a recursor on a
@@ -591,10 +699,16 @@ def defeq(ctx, t, u, path=()):
     if isinstance(t_w, Succ) and isinstance(u_w, Succ):
         return defeq(ctx, t_w.pred, u_w.pred, path + ("pred",))
     if isinstance(t_w, Rec) and isinstance(u_w, Rec):
+        # Thread the base's type (P Zero) and the step's type (the
+        # step Pi): both can be propositions (a Prop motive), where
+        # irrelevance fires. Motive and target are not threaded —
+        # their types are Pis / Nat, never propositions.
         return (defeq(ctx, t_w.motive, u_w.motive,
                        path + ("motive",))
-                and defeq(ctx, t_w.base, u_w.base, path + ("base",))
-                and defeq(ctx, t_w.step, u_w.step, path + ("step",))
+                and defeq(ctx, t_w.base, u_w.base, path + ("base",),
+                          ty=App(t_w.motive, Zero()))
+                and defeq(ctx, t_w.step, u_w.step, path + ("step",),
+                          ty=_rec_step_type(t_w.motive, ctx))
                 and defeq(ctx, t_w.target, u_w.target,
                           path + ("target",)))
     return False

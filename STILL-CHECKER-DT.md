@@ -196,3 +196,27 @@ the gating (vacuous, above) and eta (genuine, above).
 - `still-checker-dt-map.json` — per-entry prune ledger
   (also the resume file for the entry sweep).
 - `STILL-CHECKER-DT.md` — this file.
+
+## Rung 3 — Prop floor (2026-11-28/29)
+
+The Prop registry was measured the same way, on the 72-case bar.
+Full write-up: `STILL-CHECKER-DT-PROP.md`; script
+`still_checker_dt_prop.py`; results in
+`still-checker-dt-prop-result.json`.
+
+| | weights | share of baseline (1,487,756) |
+|---|---|---|
+| Baseline | 1,487,756 | 100% |
+| Floor, pruning only (eta folded in) | **49,963** | **3.36%** |
+| Floor, pruning + sharing | **48,244** | **3.24%** |
+| Layer 0 floor, pruning only | **6,897** | **0.46%** |
+| Layer 0 floor, pruning + sharing | **5,178** | **0.35%** |
+
+Batch confirm HOLD at lockstep; the same three transpose pairs
+survive, sharing saves 1,719. Three holds at lockstep: eta
+(genuine), catch resumptions CMP_TY/CMP_APP_TY (genuine — the
+two new catch resumptions never fire in the bar), gating
+(vacuous, as before). The layer boundary is unchanged
+(`__init__` ctx writes); the gating read is 43,066 (Layer 1 −
+Layer 0). Both layers always reported together; neither quoted
+alone as "the floor." The rung-1/2 floor above is untouched.

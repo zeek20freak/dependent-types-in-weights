@@ -18,8 +18,9 @@ whole of this rung.
 
 The four from RULES.md carry over unchanged:
 
-1. **The kernel is the whole theory.** Five rules now, nothing else.
-   No elaborator, no tactics, no `sorry`.
+1. **The kernel is the whole theory.** Six rules now (Var, Type,
+   Prop, Lam, Pi, App), nothing else. No elaborator, no tactics,
+   no `sorry`.
 2. **Every term carries its own annotations.** The checker checks —
    it doesn't infer missing types.
 3. **A proof is a term, a proposition is a type.** Curry-Howard,
@@ -59,17 +60,26 @@ itself must satisfy `Γ ⊢ T : Type i` for some `i`: the kernel
 verifies every expected type is a type (at the public entry) and
 every binder annotation is a type (in `infer`).
 
-### The five rules — this is the entire kernel
+### The six rules — this is the entire kernel
 
 **Var.** If `x : T` is in the context, then `x` has type `T`.
 
 **Type.** `Type i` has type `Type (i+1)`.
 
+**Prop.** `Prop` has type `Type 0`. Prop is a sort below every
+`Type i` — the sort of propositions. A term `P : Prop` is a
+proposition; a term `p : P` is a proof of it.
+
 **Lam.** If `A` is a type and `t` has type `U` under `Γ, x : A`,
 then `λx:A. t` has type `Πx:A. U`.
 
-**Pi.** If `A : Type i` and `B : Type j` under `Γ, x : A`, then
-`Πx:A. B : Type (max i j)`.
+**Pi.** If `A` is a type (a sort: `Prop` or `Type i`) and `B`
+is a type under `Γ, x : A`, then `Πx:A. B` lives at the
+codomain's sort — except impredicatively: if `B : Prop`, the Pi
+is a `Prop`, whatever `A` is (even `A : Type 2`). Otherwise the
+Pi lives at `Type (max i j)`, where a `Prop` domain counts as
+level −1. So a proposition can quantify over all types and stay
+a proposition; a Pi into a `Type` stays predicative.
 
 **App.** If `f : Πx:A. B` and `a : A`, then `f a : B[a/x]` — the
 codomain with the argument substituted in. The function's type
@@ -97,6 +107,19 @@ Definitional equality — alpha, beta, and eta for functions:
   observation (application), so they are the only types with an
   eta law. When Nat lands, it gets none — its inhabitants are
   observed by the eliminator, not by application.
+- **Proof irrelevance:** if `t` and `u` have a common type `T`
+  and `T : Prop` (T is a proposition — not the sort `Prop`
+  itself), then `t ≡ u`. Any two proofs of the same proposition
+  are definitionally equal. The rule is precise about what it
+  does not say: two propositions `P, Q : Prop` are NOT equal by
+  it — their common type is the sort `Prop`, and `Prop : Type 0`,
+  not `Prop`, so they are compared structurally. `defeq` threads
+  the common type where it can compute it — application
+  arguments (from the function's Pi type, inferred), the
+  eta-expanded body (from the Pi's codomain), the recursor's
+  base (`P Zero`) and step (the step Pi) — and short-circuits
+  when that type is a proposition. Everywhere else it passes no
+  type and compares structurally.
 
 `whnf` needs no context (pure head-beta, nothing to unfold) and
 carries a fuel bound (1000 beta steps) as a safety net, not a
@@ -136,12 +159,13 @@ cut is deliberate, not a gap:
   Nothing in rung 1 depends on it: the genuinely dependent
   examples (polymorphic identity, type-level functions) need no
   inductive.
-- **Prop, deferred.** Proof irrelevance plus impredicative Π
-  formation is a second axis of complexity. The fragment's job
-  is to make types depend on terms, and `Type 0 : Type 1` does
-  that with a consistent predicative hierarchy. Honest note: the
-  real Riemann proof lives in Prop/Type, so Prop will be needed
-  eventually — but not before Π + conversion is sealed.
+- **Prop, deferred to rung 3.** Proof irrelevance plus
+  impredicative Π formation is a second axis of complexity. The
+  fragment's job is to make types depend on terms, and
+  `Type 0 : Type 1` does that with a consistent predicative
+  hierarchy. Honest note: the real Riemann proof lives in
+  Prop/Type, so Prop will be needed eventually — but not before
+  Π + conversion is sealed. (Rung 3, below.)
 - **No cumulativity.** `Type i` and `Type j` are equal only when
   `i = j`. Strict levels keep defeq a pure equality. (Coq has
   cumulativity; Lean's kernel does not — its defeq on sorts is
@@ -220,15 +244,110 @@ by the eliminator, not by application.
 
 ### The cut, restated for rung 2
 
-- **Prop, still deferred.** Same axis as rung 1: proof
-  irrelevance plus impredicative Π formation. The real
-  Riemann proof will need it eventually — not before the
-  weights kernel.
+- **Prop, still deferred — to rung 3.** Same axis as rung 1:
+  proof irrelevance plus impredicative Π formation. The real
+  Riemann proof will need it eventually. The weights kernel
+  now exists (built, sealed, published), so the deferral ends
+  at rung 3, below.
 - **No Nat literals, no binary operators.** `Succ (Succ Zero)`
   is the only spelling of 2; addition is a term built from
   `Rec`, not a primitive. The kernel stays minimal.
 - **No cumulativity, no universe polymorphism.** Carried over
   unchanged.
+
+## Rung 3: Prop + impredicative Pi + proof irrelevance (2026-11-26)
+
+The fork's pick, after the weights kernel shipped: Prop next, ground-up,
+same ladder. The design was presented to Zack before the build: one
+sort, one Pi rule, one defeq rule — nothing else.
+
+### New term form
+
+- `Prop` — the sort of propositions. `Prop : Type 0`.
+
+### The new rules
+
+**Prop.** `Prop : Type 0`.
+
+**Pi, impredicative case.** If the codomain `B : Prop`, then
+`Πx:A. B : Prop`, for any `A` — even `A : Type 2`. Otherwise the Pi
+lives at `Type (max i j)` with a `Prop` domain counting as level −1.
+The domain and the codomain must each be a sort (`Prop` or `Type i`):
+a Pi whose codomain is not a sort (e.g. `Π x:Nat. Zero`) is rejected,
+and so is one whose domain is not a sort.
+
+**Proof irrelevance, in defeq.** If `t` and `u` have a common type
+`T` and `T : Prop`, then `t ≡ u` — no conversion check needed. The
+fire condition is precise: the common type must BE a proposition
+(`infer(T)` whnf's to `Prop`), not be the sort `Prop` itself
+(`Prop : Type 0`, so propositions are compared structurally).
+`defeq` threads the common type at four sites — application
+arguments (from the function's Pi type, inferred), the eta-expanded
+body (from the Pi's codomain), the recursor's base (`P Zero`) and
+step (the step Pi) — and passes no type everywhere else. A threaded
+type that fails to infer (ill-typed term on an error path) falls
+back to structural comparison, never to a spurious True — except
+whnf fuel exhaustion, which still raises.
+
+### What Prop does not add
+
+- **No new term forms.** Propositions are types, proofs are terms.
+  The encodings come free: `False` is `Π P:Prop. P`, `True` is
+  `Π P:Prop. P → P`, `And A B` is `Π C:Prop. (A → B → C) → C` —
+  all Pis into Prop, all Props by the impredicative case.
+- **No new elimination rule.** There is no match form, so a proof
+  can only be applied, never inspected. The elimination restriction
+  is emergent, not added. A test tries to break it (a proof used to
+  build a `Type` — the only route is applying a function whose
+  codomain is a `Type`, which is a constant function, not an
+  inspection).
+- **No new reduction.** `whnf` is unchanged: beta + iota only.
+  Proof irrelevance is an equality rule, not a reduction rule.
+
+### Rec into Prop
+
+The recursor's motive codomain must normalize to a sort — `Prop`
+or `Type i` — not merely to a type. So induction into Prop is
+allowed (`P : Nat → Prop`, proving a proposition by induction),
+and the rung-2 fix stays a fix: a motive `Nat → Nat` is still
+rejected (its codomain is a natural, not a sort), and a neutral
+codomain is still rejected.
+
+### The discriminator tests
+
+- The impredicative Pi over all of `Type 0`:
+  `Π A:Type 0. (A → False) → False` must land in `Prop`.
+- The irrelevance test: with `A : Prop`, the two proofs
+  `λ x y. x` and `λ x y. y` of `A → A → A` are NOT convertible —
+  `defeq` without a type returns False — but `defeq` with the
+  type threaded returns True, because their type is a Prop. That
+  pair separates irrelevance from plain conversion.
+- The verdict-level test: a type-level function `f` applied to
+  those two proofs, used as an expected type — `check` must accept
+  a term of type `f q` against `f p`, via the App-argument
+  threading.
+- Two different propositions are NOT equal: `defeq(False, True)`
+  is False. Irrelevance is about proofs, not propositions.
+
+### The cut, restated for rung 3
+
+- **No cumulativity, no universe polymorphism.** Carried over
+  unchanged.
+- **The REPL front end does not parse `Prop` yet.** Prop is
+  reachable from the kernel and the suite, not from `repl_dt.py`.
+  A front-end pass is a later step, not part of this rung.
+- **Threading sites are specified, not maximal.** `defeq` threads
+  the common type at App, eta, Rec-base, Rec-step — not at
+  Lam-Lam bodies or Pi domains, where structural comparison is
+  correct (types are compared as types). The seal checks agreement
+  on the rule as specified.
+
+### Weights-kernel costs (for the Prop weights kernel, next)
+
+- `PROP` kind (the kind one-hot grows by one).
+- The impredicative case in the Pi-level computation.
+- The irrelevance short-circuit in COMPARE — the type register's
+  second job (it already carries the type for eta).
 
 ## Observer-view prediction
 
@@ -287,7 +406,29 @@ hit; if only counts and paths differ, the prediction holds.
   a motive (codomain check too weak); fixed to require the
   codomain to normalize to a universe tag, with regression tests
   on both sides. Receipt: `sealing-pass-result-rung2.json`.
-- Next: the weights kernel — Π-types, conversion, and Nat as
-  matrices (open design questions in WEIGHTS.md). Publishing
-  waits for the weights kernel — the plain checker is
-  done-before work.
+- v0.3 (2026-11-26): rung 3 — Prop + impredicative Pi + proof
+  irrelevance in the plain kernel. `kernel_dt.py` extended
+  (Prop kind, Pi rule with the impredicative case, defeq
+  threading the common type at App/eta/Rec-base/Rec-step and
+  short-circuiting on Prop types); `test_kernel_dt_prop.py`
+  29/29 (the impredicative Pi over Type 0, the irrelevance
+  discriminator pair, Rec into Prop, the rung-2 motive
+  regressions). Rung 1 20/20, rung 2 21/21, STLC 11/11, REPL
+  29/29 — all still passing unchanged.
+  Seal: SEALED 2026-11-26 — independent kernel (de Bruijn,
+  arg-first, full normalization) extended for Prop from
+  RULES_DT.md alone; compare 70/70 verdict + 70/70 failure-path
+  (20 rung-1 + 21 Nat + 29 Prop, intercepted at runtime);
+  independent cases 80/80; fuzz 300/300 verdict, 239/300
+  verdict+path (61 path-only, all different-path multi-error —
+  the documented frame-dependence: reference func-first,
+  independent arg-first). Findings: none. Receipt:
+  `sealing-pass-result-rung3.json`. Note: `compare_dt_rung3.py`
+  rewrites the receipt fresh — re-running it wipes
+  `seal_verdict`; the fuzz + verdict were merged afterwards by
+  a one-off script, so re-run + re-merge the same way.
+- The weights kernel for Π + Nat is BUILT, sealed by lockstep
+  41/41, Still-floored (Layer 0: 4,648; Layer 1: 47,687), and
+  PUBLISHED as `dependent-types-in-weights` (2026-11-26).
+- Next: the Prop weights kernel + Still floor (both layers),
+  then a real proof term.

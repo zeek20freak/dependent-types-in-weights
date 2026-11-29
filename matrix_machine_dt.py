@@ -85,10 +85,10 @@ import weights_kernel_dt as W
 N_SLOTS = W.N_SLOTS            # 2047
 KINDS = W.KINDS
 KIND = W.KIND
-N_KINDS = W.N_KINDS            # 12
+N_KINDS = W.N_KINDS            # 13
 LEVELS = W.LEVELS              # 4
 VAR_IDX = W.VAR_IDX            # 8
-SLOT_DIM = W.SLOT_DIM          # 24
+SLOT_DIM = W.SLOT_DIM          # 25
 KIND_OFF = W.KIND_OFF
 LEVEL_OFF = W.LEVEL_OFF
 IDX_OFF = W.IDX_OFF
@@ -106,31 +106,31 @@ PATH_SEGS = W.PATH_SEGS
 PATH_SEG = W.PATH_SEG
 N_PATH_SEGS = W.N_PATH_SEGS
 MAX_PATH_LEN = W.MAX_PATH_LEN
-POOL_SIZE = W.POOL_SIZE        # 16
+POOL_SIZE = W.POOL_SIZE        # 18
 SOURCES = W.SOURCES
 SRC = W.SRC
-N_SRC = 2 + POOL_SIZE         # 18 (INPUT=0, AUX=1, register r -> 2+r).
+N_SRC = 2 + POOL_SIZE         # 20 (INPUT=0, AUX=1, register r -> 2+r).
 # NOTE: W.N_SRC is 10 — it comes from weights_kernel_dt's SOURCES list,
 # which is dead code there (never used); the live sel encoding is
-# _sel_of_reg(r) = 2+r over the 16-register pool, i.e. sel 0..17.
+# _sel_of_reg(r) = 2+r over the 18-register pool, i.e. sel 0..19.
 # Using W.N_SRC truncated every sel >= 10 to an all-zero one-hot.
-MAX_CTX = 8
+MAX_CTX = 9
 MAX_CTRL = 14
 MAX_WSTACK = 7
 
 # Field dims
-RES_SEL_DIM = N_SRC + 1        # 19, index N_SRC = none
-DEST_DIM = POOL_SIZE + 1       # 17, index POOL_SIZE = none
+RES_SEL_DIM = N_SRC + 1        # 21, index N_SRC = none
+DEST_DIM = POOL_SIZE + 1       # 19, index POOL_SIZE = none
 RES_BOOL_DIM = 3               # 0=none, 1=True, 2=False
 RES_LEVEL_DIM = LEVELS + 1     # 5, index 0 = none
-CTX_SLOT_DIM = 1 + N_SRC + N_SLOTS          # 2066
-REF_DIM = (N_SRC + 1) + N_SLOTS             # 2066 (sel 19 + ptr 2047)
+CTX_SLOT_DIM = 1 + N_SRC + N_SLOTS          # 2068
+REF_DIM = (N_SRC + 1) + N_SLOTS             # 2068 (sel 21 + ptr 2047)
 FRAME_DIM = (1 + N_FRAME_KINDS + 4 * REF_DIM + N_SRC + N_SLOTS
-             + DEST_DIM + DEST_DIM)         # 10417
+             + DEST_DIM + DEST_DIM)         # 10437
 WALK_DIM = (1 + 2 + N_SRC + N_SLOTS + N_SRC + N_SLOTS + 11 + 11
-            + RES_SEL_DIM + N_SLOTS)        # 6221
-FREE_STACK_DIM = POOL_SIZE * POOL_SIZE      # 256 (16 slots x reg one-hot 16)
-FREE_DEPTH_DIM = POOL_SIZE + 1              # 17
+            + RES_SEL_DIM + N_SLOTS)        # 6227
+FREE_STACK_DIM = POOL_SIZE * POOL_SIZE      # 324 (18 slots x reg one-hot 18)
+FREE_DEPTH_DIM = POOL_SIZE + 1              # 19
 
 # Frame field offsets (within a frame)
 FR_PRESENT = 0
@@ -272,28 +272,28 @@ SHIFT_UP_WALK = reg("wstack shift-up",
                     _shift_matrix(MAX_WSTACK, WALK_DIM, down=False))
 
 # Node read construction (analytic count, subst_circuit's move):
-# slot extraction E_p (24 nnz per slot x 2047 slots) + sel mux over the
-# 24-dim slot vector (18 sources x 24). Counted once, used at every
+# slot extraction E_p (25 nnz per slot x 2047 slots) + sel mux over the
+# 25-dim slot vector (20 sources x 25). Counted once, used at every
 # node read site.
 reg("node-read slot extraction (E_p)", N_SLOTS * SLOT_DIM)
 reg("node-read sel mux", N_SRC * SLOT_DIM)
-# Node write construction (analytic): write a 24-dim node into a slot
-# (24 nnz per slot x 2047) + erase the old slot (same) — the write is
+# Node write construction (analytic): write a 25-dim node into a slot
+# (25 nnz per slot x 2047) + erase the old slot (same) — the write is
 # tree' = (I - E_p) tree + E_p node, gated by the dest ptr one-hot.
 reg("node-write (write + erase)", 2 * N_SLOTS * SLOT_DIM)
 # Register-file per-register gating (alloc clear, dest write routing):
 # one identity per register tree, gated by the register selector.
 reg("register-file per-register gating", POOL_SIZE * N_SLOTS * SLOT_DIM)
 # Frame write routing (write a frame's fields into ctrl slot 0):
-# kind 53 + 4 refs x 2066 + s1 18 + s2 2047 + saved_dest 17 + wdst 17.
+# kind 59 + 4 refs x 2068 + s1 20 + s2 2047 + saved_dest 19 + wdst 19.
 reg("frame write routing", FRAME_DIM)
 # Walk-item write routing (write an item's fields into wstack slot 0).
 reg("walk-item write routing", WALK_DIM)
 # Ctx slot write routing (write a ref into ctx slot 0).
 reg("ctx slot write routing", CTX_SLOT_DIM)
 
-# Free-stack push/pop: the stack is 16 slots x 16-dim reg one-hot;
-# a push writes one slot (16 nnz), a pop reads one slot (16 nnz).
+# Free-stack push/pop: the stack is 18 slots x 18-dim reg one-hot;
+# a push writes one slot (18 nnz), a pop reads one slot (18 nnz).
 # Counted as the two routing constructions.
 reg("free-stack push/pop routing", 2 * POOL_SIZE)
 
@@ -342,6 +342,8 @@ def ref_snapshot(m):
         "res_sel": int(m.res_sel), "res_ptr": int(m.res_ptr),
         "res_bool": m.res_bool, "res_level": m.res_level,
         "dest": int(m.dest),
+        "cmp_ty": (None if m.cmp_ty is None
+                   else (int(m.cmp_ty[0]), int(m.cmp_ty[1]))),
         "ctx": tuple((int(s), int(p)) for s, p in m.ctx),
         "ctrl": tuple(ctrl),
         "wstack": tuple(wstack),
@@ -356,17 +358,21 @@ def ref_snapshot(m):
 # ---------------------------------------------------------------------------
 
 # Small threshold-layer counts (analytic, registered once).
-# Liveness: live[r] = OR over the machine's ~103 sel fields of
+# Liveness: live[r] = OR over the machine's ~105 sel fields of
 # [field == 2+r]. One threshold unit per register, fan-in = #sel fields.
-_N_SEL_FIELDS = (MAX_CTRL * 5 + MAX_CTX + 1 + 1 + 2 + MAX_WSTACK * 3)
+_N_SEL_FIELDS = (MAX_CTRL * 5 + MAX_CTX + 1 + 1 + 2 + MAX_WSTACK * 3 + 1)  # +1: ty_sel
 reg("liveness OR (live bits)", POOL_SIZE * (_N_SEL_FIELDS + 1))
-# Fail-path construction: kind->segment per frame slot (53 nnz x 14),
+# Fail-path construction: kind->segment per frame slot (59 nnz x 14),
 # rank prefix sums (~98), path-slot routing (3 x 14 x 12).
 reg("fail-path construction", N_FRAME_KINDS * MAX_CTRL + 98
     + MAX_PATH_LEN * MAX_CTRL * N_PATH_SEGS)
 # Eta error-catch construction: two priority encoders over the frame
 # kinds (topmost CMP_ETA, CMP_W_R below it) + stack truncation gating.
-reg("eta error-catch construction", 4 * MAX_CTRL + MAX_CTRL * FRAME_DIM // 64)
+reg("eta error-catch construction", 4 * MAX_CTRL + MAX_CTRL * FRAME_DIM // 64 + 2)
+# Catch resumptions (CMP_TY, CMP_APP_TY) — analytic estimate
+# (design §2.4: ~2,500, ±1,000; the shared scan plus two
+# resumptions has not been built, shape by analogy with eta).
+reg("catch resumptions (CMP_TY, CMP_APP_TY)", 2500)
 # Comparison bits (VAR idx < ctx depth, SUBST idx==k / idx>k, level max):
 # small threshold layers over one-hot outer products.
 reg("comparison bits (idx/depth/level)", 512)
@@ -374,7 +380,7 @@ reg("comparison bits (idx/depth/level)", 512)
 
 class MatrixMachine:
     def __init__(self, term_db, ty_db=None, ctx_types=None, entry="check",
-                 max_steps=200000, pool_size=POOL_SIZE):
+                 max_steps=200000, pool_size=POOL_SIZE, defeq_ty_db=None):
         """Mirror RefMachine.__init__ exactly (same entry setup)."""
         self.pool_size = pool_size
         self.max_steps = max_steps
@@ -386,9 +392,9 @@ class MatrixMachine:
         self.aux_tree = np.array(
             [W.slot_onehot(n) for n in
              (W.encode_db(ty_db) if ty_db is not None else W.empty_tree())])
-        # Register file: (16, 2047, 24).
+        # Register file: (18, 2047, 25).
         self.regs = np.zeros((pool_size, N_SLOTS, SLOT_DIM))
-        # Free stack: (16, 16) rows bottom-first, depth one-hot.
+        # Free stack: (18, 18) rows bottom-first, depth one-hot.
         self.free_stack = np.zeros((POOL_SIZE, POOL_SIZE))
         for i in range(pool_size):
             self.free_stack[i, pool_size - 1 - i] = 1.0
@@ -404,6 +410,12 @@ class MatrixMachine:
         self.res_ptr = _onehot(N_SLOTS, 0)
         self.res_bool = _onehot(RES_BOOL_DIM, 0)     # none
         self.res_level = _onehot(RES_LEVEL_DIM, 0)   # none
+        # Threaded type for the next defeq (rung 3, Prop): a (sel, ptr)
+        # ref, or none. Set by the App/eta/Rec defeq branches (and by
+        # the defeq entry's ty input); consumed and cleared by
+        # cmp_start_ty into a CMP_TY frame.
+        self.ty_sel = _onehot(RES_SEL_DIM, N_SRC)    # none
+        self.ty_ptr = _onehot(N_SLOTS, 0)
         self.dest = _onehot(DEST_DIM, POOL_SIZE)     # none
         self.ctx = np.zeros(CTX_DIM)
         self.ctrl = np.zeros(CTRL_DIM)
@@ -417,6 +429,10 @@ class MatrixMachine:
         self.max_wstack = 0
         self.max_steps_used = 0
         self._handler_seg = None
+        # The frame whose handler is currently running
+        # (popped by _pop_frame, still being read): its refs
+        # stay live until the handler returns. See _live_bits.
+        self._handler_fr = None
         # Context types materialised into registers (innermost first,
         # i.e. reversed(ctx_types)); ctx slot i = ctx_types reversed[i].
         for i, t in enumerate(reversed(ctx_types or [])):
@@ -441,6 +457,15 @@ class MatrixMachine:
         elif entry == "defeq":
             self.fsel, self.fptr = _onehot(N_SRC, 0), _onehot(N_SLOTS, 0)
             self.asel, self.aptr = _onehot(N_SRC, 1), _onehot(N_SLOTS, 0)
+            if defeq_ty_db is not None:
+                # Optional threaded type (OQ3, added): materialise it
+                # into a register and thread it into the first
+                # comparison, as kernel_dt defeq(ty=...) does.
+                r = self._alloc()
+                self.regs[r] = np.array([W.slot_onehot(n)
+                                         for n in W.encode_db(defeq_ty_db)])
+                self.ty_sel = _onehot(RES_SEL_DIM, self._sel_of_reg(r))
+                self.ty_ptr = _onehot(N_SLOTS, 0)
             self.mode = _onehot(N_MODES, MODE["COMPARE"])
         else:
             raise ValueError("unknown entry %r" % entry)
@@ -609,11 +634,14 @@ class MatrixMachine:
             self.max_ctrl = d
 
     def _pop_frame(self):
-        """Read slot 0, shift up, restore dest from saved_dest."""
+        """Read slot 0, shift up, restore dest from saved_dest.
+        The popped frame stays live as _handler_fr until the handler
+        returns (mirror RefMachine._step_return)."""
         fr = self._frame_read_slot(0)
         self.ctrl = SHIFT_UP_CTRL @ self.ctrl
         sd = fr[7]
         self.dest = _onehot(DEST_DIM, POOL_SIZE if sd < 0 else sd)
+        self._handler_fr = fr
         return fr
 
     def _top_frame(self):
@@ -703,7 +731,7 @@ class MatrixMachine:
         (the liveness threshold layer, counted in the registry)."""
         live = np.zeros(POOL_SIZE)
         def add_sel(sel):
-            if isinstance(sel, int) and sel >= 2:
+            if isinstance(sel, int) and 2 <= sel < 2 + POOL_SIZE:
                 live[sel - 2] = 1.0
         def add_ref(ref):
             if ref is not None:
@@ -711,6 +739,18 @@ class MatrixMachine:
         d = self._ctrl_depth()
         for i in range(d):
             fr = self._frame_read_slot(i)
+            for ref in (fr[1], fr[2], fr[3], fr[4]):
+                add_ref(ref)
+            if isinstance(fr[7], int) and fr[7] >= 0:
+                live[fr[7]] = 1.0
+            if isinstance(fr[8], int) and fr[8] >= 0:
+                live[fr[8]] = 1.0
+            if fr[0] in W.RefMachine.SMALLS_REF_FRAMES:
+                add_sel(fr[5])
+        if self._handler_fr is not None:
+            # The frame whose handler is running: popped, but its
+            # refs are still being read (mirror RefMachine._live_regs).
+            fr = self._handler_fr
             for ref in (fr[1], fr[2], fr[3], fr[4]):
                 add_ref(ref)
             if isinstance(fr[7], int) and fr[7] >= 0:
@@ -727,6 +767,7 @@ class MatrixMachine:
         add_sel(_idx_of(self.res_sel))
         add_sel(_idx_of(self.fsel))
         add_sel(_idx_of(self.asel))
+        add_sel(_idx_of(self.ty_sel))
         for i in range(self._wstack_depth()):
             it = self._walk_read_slot(i)
             add_sel(it[1])
@@ -811,46 +852,77 @@ class MatrixMachine:
         self.fail_kind = _onehot(N_FAIL_KINDS, FAIL_KIND[kind])
         self.mode = _onehot(N_MODES, MODE["ERROR"])
 
+    def _truncate_below(self, slot):
+        """Drop ctrl slots 0..slot, keeping the deeper slots
+        (slot+1..) shifted to the top."""
+        d = self._ctrl_depth()
+        new_ctrl = np.zeros(CTRL_DIM)
+        for i in range(slot + 1, d):
+            new_ctrl[(i - slot - 1) * FRAME_DIM:(i - slot) * FRAME_DIM] = \
+                self.ctrl[i * FRAME_DIM:(i + 1) * FRAME_DIM]
+        self.ctrl = new_ctrl
+
+    def _clear_error(self):
+        """Reset the failure state after a catch (as the RefMachine
+        does: fail_path = (), fail_kind = "none")."""
+        self.fail_path = np.zeros((MAX_PATH_LEN, N_PATH_SEGS))
+        self.fail_path[:, PATH_SEG[""]] = 1.0
+        self.fail_kind = _onehot(N_FAIL_KINDS, FAIL_KIND["none"])
+
     def _try_catch_error(self):
-        """Post-step eta catch: a non-fuel error while a CMP_ETA frame
-        is on the stack unwinds to just below the CMP_W_R under it
-        and returns False (the eta error-catch construction)."""
+        """Post-step catches (mirror RefMachine._try_catch_error):
+        a non-fuel error while a catchable frame is on the stack
+        falls back per the kernel. Topmost catchable frame wins.
+        CMP_TY/CMP_TY_W -> structural CMP_W_L on the carried (l, r);
+        CMP_APP_TY/CMP_APP_TY_W -> untyped CMP_APP_L on the funcs;
+        CMP_ETA -> truncate below its CMP_W_R, return False."""
         if self._mode_name() != "ERROR":
             return False
         if _idx_of(self.fail_kind) == FAIL_KIND["fuel"]:
             return False
         d = self._ctrl_depth()
         kinds = [self._frame_read_slot(i)[0] for i in range(d)]
-        # kinds[0] is the top frame; find the topmost CMP_ETA.
-        i_eta = None
         for i in range(d):
-            if kinds[i] == "CMP_ETA":
-                i_eta = i
-                break
-        if i_eta is None:
-            return False
-        # The CMP_W_R directly below it (larger slot index = deeper).
-        j = None
-        for i in range(i_eta + 1, d):
-            if kinds[i] == "CMP_W_R":
-                j = i
-                break
-        if j is None:
-            return False
-        # Truncate the stack to just below slot j: keep slots j+1..
-        # (deeper frames) and drop slots 0..j. In slot terms the new
-        # stack is the old slots j+1..d-1 shifted to 0..d-j-2.
-        new_ctrl = np.zeros(CTRL_DIM)
-        for i in range(j + 1, d):
-            new_ctrl[(i - j - 1) * FRAME_DIM:(i - j) * FRAME_DIM] = \
-                self.ctrl[i * FRAME_DIM:(i + 1) * FRAME_DIM]
-        self.ctrl = new_ctrl
-        self.fail_path = np.zeros((MAX_PATH_LEN, N_PATH_SEGS))
-        self.fail_path[:, PATH_SEG[""]] = 1.0
-        self.fail_kind = _onehot(N_FAIL_KINDS, FAIL_KIND["none"])
-        self.res_bool = _onehot(RES_BOOL_DIM, 2)   # False
-        self.mode = _onehot(N_MODES, MODE["RETURN"])
-        return True
+            kind = kinds[i]
+            if kind in ("CMP_TY", "CMP_TY_W"):
+                fr = self._frame_read_slot(i)
+                l_ref, r_ref = fr[1], fr[2]
+                self._truncate_below(i)
+                self._clear_error()
+                self._push_frame("CMP_W_L", [l_ref, r_ref, None, None],
+                                 (0, 0))
+                self._set_focus(*l_ref)
+                self._set_mode("WHNF")
+                return True
+            if kind in ("CMP_APP_TY", "CMP_APP_TY_W"):
+                fr = self._frame_read_slot(i)
+                lw, rw = fr[1], fr[2]
+                self._truncate_below(i)
+                self._clear_error()
+                self._clear_ty()
+                self._push_frame("CMP_APP_L", [lw, rw, None, None],
+                                 (0, 0))
+                self._set_focus(lw[0], int(
+                    (LEFT_CHILD @ _onehot(N_SLOTS, lw[1])).argmax()))
+                self._set_aux(rw[0], int(
+                    (LEFT_CHILD @ _onehot(N_SLOTS, rw[1])).argmax()))
+                self._set_mode("COMPARE")
+                return True
+            if kind == "CMP_ETA":
+                # The CMP_W_R directly below it (larger slot = deeper).
+                j = None
+                for k in range(i + 1, d):
+                    if kinds[k] == "CMP_W_R":
+                        j = k
+                        break
+                if j is None:
+                    return False
+                self._truncate_below(j)
+                self._clear_error()
+                self.res_bool = _onehot(RES_BOOL_DIM, 2)   # False
+                self.mode = _onehot(N_MODES, MODE["RETURN"])
+                return True
+        return False
 
     def _begin_check(self, term_ref, type_ref):
         self._push_frame("CHK_W", [term_ref, type_ref, None, None], (0, 0))
@@ -866,7 +938,13 @@ class MatrixMachine:
         ctrl = []
         for j in range(d):
             # RefMachine ctrl[j] (bottom j=0) = matrix slot d-1-j.
-            ctrl.append(self._frame_read_slot(d - 1 - j))
+            fr = self._frame_read_slot(d - 1 - j)
+            if fr[0] in ("PI_BODY", "PI_BODY_W"):
+                # s1 is stored shifted (+1, so Prop = 0): un-shift
+                # for the canonical form (RefMachine stores -1/level).
+                fr = (fr[0], fr[1], fr[2], fr[3], fr[4], fr[5] - 1,
+                      fr[6], fr[7], fr[8])
+            ctrl.append(fr)
         wd = self._wstack_depth()
         wstack = []
         for j in range(wd):
@@ -903,6 +981,8 @@ class MatrixMachine:
             "res_bool": None if rb == 0 else (rb == 1),
             "res_level": None if rl == 0 else rl - 1,
             "dest": self._dest_idx(),
+            "cmp_ty": (None if _idx_of(self.ty_sel) == N_SRC
+                       else (_idx_of(self.ty_sel), _idx_of(self.ty_ptr))),
             "ctx": tuple(self._ctx_ref(i)
                          for i in range(self._ctx_depth())),
             "ctrl": tuple(ctrl),
@@ -927,6 +1007,22 @@ class MatrixMachine:
     def _res_ref(self):
         s = _idx_of(self.res_sel)
         return (-1, 0) if s == N_SRC else (s, _idx_of(self.res_ptr))
+
+    def _ty_ref(self):
+        s = _idx_of(self.ty_sel)
+        return (-1, 0) if s == N_SRC else (s, _idx_of(self.ty_ptr))
+
+    def _set_ty_ref(self, ref):
+        """Set cmp_ty from a (sel, ptr) ref, or clear it if None."""
+        if ref is None:
+            self.ty_sel = _onehot(RES_SEL_DIM, N_SRC)
+            self.ty_ptr = _onehot(N_SLOTS, 0)
+        else:
+            self.ty_sel = _onehot(RES_SEL_DIM, ref[0])
+            self.ty_ptr = _onehot(N_SLOTS, ref[1])
+
+    def _clear_ty(self):
+        self._set_ty_ref(None)
 
     def _set_focus(self, sel, ptr):
         self.fsel = _onehot(N_SRC, sel)
@@ -975,6 +1071,11 @@ class MatrixMachine:
         self._return(res_sel=self._sel_of_reg(d), res_ptr=0)
 
     def _act_inf_nat(self):
+        d = self._dest_idx()
+        self.write_node_reg(d, 0, "TYPE", 0, 0)
+        self._return(res_sel=self._sel_of_reg(d), res_ptr=0)
+
+    def _act_inf_prop(self):
         d = self._dest_idx()
         self.write_node_reg(d, 0, "TYPE", 0, 0)
         self._return(res_sel=self._sel_of_reg(d), res_ptr=0)
@@ -1075,6 +1176,17 @@ class MatrixMachine:
         self._push_frame("CMP_W_L", [l_ref, r_ref, None, None], (0, 0))
         self._set_focus(*l_ref)
         self._set_mode("WHNF")
+
+    def _act_cmp_start_ty(self):
+        l_ref = self._focus()
+        r_ref = self._aux()
+        ty_ref = self._ty_ref()
+        self._push_frame("CMP_TY", [l_ref, r_ref, ty_ref, None], (0, 0))
+        self._clear_ty()
+        d = self._alloc()
+        self.dest = _onehot(DEST_DIM, d)
+        self._set_focus(*ty_ref)
+        self._set_mode("INFER")
 
     # -- WALK actions ------------------------------------------------------------
     # One work item per step. Each action is straight-line for its own
@@ -1327,7 +1439,14 @@ class MatrixMachine:
     def _act_ret_pi_dom_w_ok(self):
         fr = self._pop_frame()
         ty_ref, body_ref = fr[1], fr[2]
-        i = self.read_level(*self._res_ref())
+        # s1 is stored shifted (+1): Prop domain -> 0, Type level j
+        # -> j+1. The shift lives here (write) and in
+        # _act_ret_pi_body_w_ok_type (read); PI_BODY_W carries it
+        # through unchanged.
+        if self.read_kind(*self._res_ref()) == "PROP":
+            i = 0
+        else:
+            i = self.read_level(*self._res_ref()) + 1
         self._ctx_push(*ty_ref)
         d = self._alloc()
         self._push_frame("PI_BODY", [body_ref, None, None, None], (i, 0))
@@ -1347,12 +1466,20 @@ class MatrixMachine:
         self._set_focus(rs, rp)
         self._set_mode("WHNF")
 
-    def _act_ret_pi_body_w_ok(self):
+    def _act_ret_pi_body_w_ok_prop(self):
+        self._pop_frame()
+        self._ctx_pop()
+        d = self._dest_idx()
+        self.write_node_reg(d, 0, "PROP")
+        self._return(res_sel=self._sel_of_reg(d), res_ptr=0)
+
+    def _act_ret_pi_body_w_ok_type(self):
         fr = self._pop_frame()
         j = self.read_level(*self._res_ref())
         self._ctx_pop()
         d = self._dest_idx()
-        self.write_node_reg(d, 0, "TYPE", max(fr[5], j), 0)
+        # fr[5] is the shifted s1 (Prop 0, Type j+1): un-shift.
+        self.write_node_reg(d, 0, "TYPE", max(fr[5] - 1, j), 0)
         self._return(res_sel=self._sel_of_reg(d), res_ptr=0)
 
     def _act_ret_pi_body_w_err(self):
@@ -1748,12 +1875,19 @@ class MatrixMachine:
         fr = self._pop_frame()
         lw = fr[1]
         rw = self._res_ref()  # whnf'd right (fr[2] is pre-whnf)
-        self._push_frame("CMP_APP_L", [lw, rw, None, None], (0, 0))
+        # Infer the left FUNC's type first (CMP_APP_TY flow): the
+        # focus is the func (left child of lw), not the whole App.
+        self._push_frame("CMP_APP_TY", [lw, rw, None, None], (0, 0))
+        d = self._alloc()
+        self.dest = _onehot(DEST_DIM, d)
         self._set_focus(lw[0], int((LEFT_CHILD @ _onehot(N_SLOTS, lw[1])).argmax()))
-        self._set_aux(rw[0], int((LEFT_CHILD @ _onehot(N_SLOTS, rw[1])).argmax()))
-        self._set_mode("COMPARE")
+        self._set_mode("INFER")
 
     def _act_ret_cmp_w_r_nat_nat(self):
+        self._pop_frame()
+        self._return(res_bool=True)
+
+    def _act_ret_cmp_w_r_prop_prop(self):
         self._pop_frame()
         self._return(res_bool=True)
 
@@ -1824,6 +1958,9 @@ class MatrixMachine:
     def _act_ret_cmp_app_l_ok(self):
         fr = self._pop_frame()
         lw, rw = fr[1], fr[2]
+        # The args share the domain carried in the frame's r3
+        # (None when the func type was not a Pi).
+        self._set_ty_ref(fr[3])
         self._push_frame("CMP_APP_R", [lw, rw, None, None], (0, 0))
         self._set_focus(lw[0], int((RIGHT_CHILD @ _onehot(N_SLOTS, lw[1])).argmax()))
         self._set_aux(rw[0], int((RIGHT_CHILD @ _onehot(N_SLOTS, rw[1])).argmax()))
@@ -1846,10 +1983,20 @@ class MatrixMachine:
     def _act_ret_cmp_rec_m_ok(self):
         fr = self._pop_frame()
         lw, rw = fr[1], fr[2]
-        self._push_frame("CMP_REC_B", [lw, rw, None, None], (0, 0))
-        self._set_focus(lw[0], int((REC_BASE_PTR @ _onehot(N_SLOTS, lw[1])).argmax()))
-        self._set_aux(rw[0], int((REC_BASE_PTR @ _onehot(N_SLOTS, rw[1])).argmax()))
-        self._set_mode("COMPARE")
+        # Build App(motive, Zero) and compare the bases at that
+        # type: the Rec's bases are compared under the motive.
+        mot_ref = (lw[0], int((REC_MOTIVE_PTR @ _onehot(N_SLOTS, lw[1])).argmax()))
+        d = self._alloc()
+        self.write_node_reg(d, 0, "APP")
+        self.write_node_reg(d, int((RIGHT_CHILD @ _onehot(N_SLOTS, 0)).argmax()),
+                            "ZERO")
+        self._start_walk("CMP_REC_B_BUILD", [lw, rw, mot_ref, None],
+                         (0, 0),
+                         [("COPY", mot_ref[0], mot_ref[1],
+                           self._sel_of_reg(d),
+                           int((LEFT_CHILD @ _onehot(N_SLOTS, 0)).argmax()),
+                           0, 0, -1, 0)],
+                         wdst=d)
 
     def _act_ret_cmp_rec_m_err(self):
         self._pop_frame()
@@ -1858,10 +2005,28 @@ class MatrixMachine:
     def _act_ret_cmp_rec_b_ok(self):
         fr = self._pop_frame()
         lw, rw = fr[1], fr[2]
-        self._push_frame("CMP_REC_S", [lw, rw, None, None], (0, 0))
-        self._set_focus(lw[0], int((REC_STEP_PTR @ _onehot(N_SLOTS, lw[1])).argmax()))
-        self._set_aux(rw[0], int((REC_STEP_PTR @ _onehot(N_SLOTS, rw[1])).argmax()))
-        self._set_mode("COMPARE")
+        # Build the step type (the same Pi skeleton _act_ret_rec_base
+        # builds for the infer path) and compare the steps at it.
+        mot_ref = (lw[0], int((REC_MOTIVE_PTR @ _onehot(N_SLOTS, lw[1])).argmax()))
+        d = self._alloc()
+        ds = self._sel_of_reg(d)
+        # Skeleton: 0=PI, 1=NAT, 2=PI, 5=APP, 12=VAR(0), 6=APP,
+        # 14=SUCC, 29=VAR(1). COPY mot -> 11 (shift 1), mot -> 13 (shift 2).
+        self.write_node_reg(d, 0, "PI")
+        self.write_node_reg(d, 1, "NAT")
+        self.write_node_reg(d, 2, "PI")
+        self.write_node_reg(d, 5, "APP")
+        self.write_node_reg(d, 12, "VAR", 0, 0)
+        self.write_node_reg(d, 6, "APP")
+        self.write_node_reg(d, 14, "SUCC")
+        self.write_node_reg(d, 29, "VAR", 0, 1)
+        self._start_walk("CMP_REC_S_BUILD", [lw, rw, mot_ref, None],
+                         (0, 0),
+                         [("COPY", mot_ref[0], mot_ref[1], ds, 11,
+                           1, 0, -1, 0),
+                          ("COPY", mot_ref[0], mot_ref[1], ds, 13,
+                           2, 0, -1, 0)],
+                         wdst=d)
 
     def _act_ret_cmp_rec_b_err(self):
         self._pop_frame()
@@ -1897,9 +2062,10 @@ class MatrixMachine:
         lam_ref, neutral_ref = fr[1], fr[2]
         rs, rp = self._res_ref()
         dom_ref = (rs, int((LEFT_CHILD @ _onehot(N_SLOTS, rp)).argmax()))
+        cod_ref = (rs, int((RIGHT_CHILD @ _onehot(N_SLOTS, rp)).argmax()))
         lam_ty_ref = (lam_ref[0],
                       int((LEFT_CHILD @ _onehot(N_SLOTS, lam_ref[1])).argmax()))
-        self._push_frame("CMP_ETA_D", [lam_ref, neutral_ref, dom_ref, None],
+        self._push_frame("CMP_ETA_D", [lam_ref, neutral_ref, dom_ref, cod_ref],
                          (0, 0))
         self._set_focus(*lam_ty_ref)
         self._set_aux(*dom_ref)
@@ -1915,16 +2081,23 @@ class MatrixMachine:
         self._ctx_push(*dom_ref)
         lam_body_ref = (lam_ref[0],
                         int((RIGHT_CHILD @ _onehot(N_SLOTS, lam_ref[1])).argmax()))
+        cod_ref = fr[4]
         d = self._alloc()
         self.write_node_reg(d, 0, "APP")
         self.write_node_reg(d, int((RIGHT_CHILD @ _onehot(N_SLOTS, 0)).argmax()),
                             "VAR", 0, 0)
-        self._start_walk("CMP_ETA_B", [lam_body_ref, None, None, None],
+        # The eta bodies are compared at the codomain type — a plain
+        # COPY of the codomain (no substitution walk).
+        bty = self._alloc()
+        body_ty_ref = (self._sel_of_reg(bty), 0)
+        self._start_walk("CMP_ETA_B", [lam_body_ref, body_ty_ref, None, None],
                          (0, 0),
                          [("COPY", neutral_ref[0], neutral_ref[1],
                            self._sel_of_reg(d),
                            int((LEFT_CHILD @ _onehot(N_SLOTS, 0)).argmax()),
-                           1, 0, -1, 0)],
+                           1, 0, -1, 0),
+                          ("COPY", cod_ref[0], cod_ref[1],
+                           self._sel_of_reg(bty), 0, 0, 0, -1, 0)],
                          wdst=d)
 
     def _act_ret_cmp_eta_d_err(self):
@@ -1936,6 +2109,8 @@ class MatrixMachine:
         lam_body_ref = fr[1]
         app_ref = (self._sel_of_reg(fr[8]), 0)
         self._push_frame("CMP_ETA_R", [None, None, None, None], (0, 0))
+        # The bodies are compared at the codomain type (plain COPY).
+        self._set_ty_ref(fr[2])
         self._set_focus(*lam_body_ref)
         self._set_aux(*app_ref)
         self._set_mode("COMPARE")
@@ -1945,6 +2120,75 @@ class MatrixMachine:
         self._ctx_pop()
         rb = _idx_of(self.res_bool)
         self._return(res_bool=(rb == 1))
+
+    def _act_ret_cmp_ty(self):
+        fr = self._pop_frame()
+        r1, r2 = fr[1], fr[2]
+        self._push_frame("CMP_TY_W", [r1, r2, None, None], (0, 0))
+        rs, rp = self._res_ref()
+        self._set_focus(rs, rp)
+        self._set_mode("WHNF")
+
+    def _act_ret_cmp_ty_w_prop(self):
+        self._pop_frame()
+        self._return(res_bool=True)
+
+    def _act_ret_cmp_ty_w_notprop(self):
+        fr = self._pop_frame()
+        r1, r2 = fr[1], fr[2]
+        # Resume structural comparison on the pre-whnf (l, r)
+        # carried in the frame — never res, which holds the whnf'd
+        # sort (bug-1 analog).
+        self._push_frame("CMP_W_L", [r1, r2, None, None], (0, 0))
+        self._set_focus(*r1)
+        self._set_mode("WHNF")
+
+    def _act_ret_cmp_app_ty(self):
+        fr = self._pop_frame()
+        r1, r2 = fr[1], fr[2]
+        self._push_frame("CMP_APP_TY_W", [r1, r2, None, None], (0, 0))
+        rs, rp = self._res_ref()
+        self._set_focus(rs, rp)
+        self._set_mode("WHNF")
+
+    def _act_ret_cmp_app_ty_w_pi(self):
+        fr = self._pop_frame()
+        lw, rw = fr[1], fr[2]
+        rs, rp = self._res_ref()
+        dom_ref = (rs, int((LEFT_CHILD @ _onehot(N_SLOTS, rp)).argmax()))
+        self._push_frame("CMP_APP_L", [lw, rw, dom_ref, None], (0, 0))
+        self._set_ty_ref((rs, rp))
+        self._set_focus(lw[0], int((LEFT_CHILD @ _onehot(N_SLOTS, lw[1])).argmax()))
+        self._set_aux(rw[0], int((LEFT_CHILD @ _onehot(N_SLOTS, rw[1])).argmax()))
+        self._set_mode("COMPARE")
+
+    def _act_ret_cmp_app_ty_w_notpi(self):
+        fr = self._pop_frame()
+        lw, rw = fr[1], fr[2]
+        self._push_frame("CMP_APP_L", [lw, rw, None, None], (0, 0))
+        self._set_focus(lw[0], int((LEFT_CHILD @ _onehot(N_SLOTS, lw[1])).argmax()))
+        self._set_aux(rw[0], int((LEFT_CHILD @ _onehot(N_SLOTS, rw[1])).argmax()))
+        self._set_mode("COMPARE")
+
+    def _act_ret_cmp_rec_b_build(self):
+        fr = self._pop_frame()
+        lw, rw = fr[1], fr[2]
+        app_ref = (self._sel_of_reg(fr[8]), 0)
+        self._push_frame("CMP_REC_B", [lw, rw, app_ref, None], (0, 0))
+        self._set_ty_ref(app_ref)
+        self._set_focus(lw[0], int((REC_BASE_PTR @ _onehot(N_SLOTS, lw[1])).argmax()))
+        self._set_aux(rw[0], int((REC_BASE_PTR @ _onehot(N_SLOTS, rw[1])).argmax()))
+        self._set_mode("COMPARE")
+
+    def _act_ret_cmp_rec_s_build(self):
+        fr = self._pop_frame()
+        lw, rw = fr[1], fr[2]
+        step_ref = (self._sel_of_reg(fr[8]), 0)
+        self._push_frame("CMP_REC_S", [lw, rw, step_ref, None], (0, 0))
+        self._set_ty_ref(step_ref)
+        self._set_focus(lw[0], int((REC_STEP_PTR @ _onehot(N_SLOTS, lw[1])).argmax()))
+        self._set_aux(rw[0], int((REC_STEP_PTR @ _onehot(N_SLOTS, rw[1])).argmax()))
+        self._set_mode("COMPARE")
 
     def _act_ret_walk_done(self):
         fr = self._pop_frame()
@@ -1992,7 +2236,7 @@ class MatrixMachine:
         else:
             f["rkind"] = np.zeros(N_KINDS)
         f["rbool"] = self.res_bool.copy()
-        f["ctxdepth"] = _onehot(9, self._ctx_depth())
+        f["ctxdepth"] = _onehot(10, self._ctx_depth())
         f["wempty"] = np.array([1.0 if self._wstack_depth() == 0 else 0.0])
         f["cempty"] = np.array([1.0 if self._ctrl_depth() == 0 else 0.0])
         # Derived bits (threshold layers; counted in the registry).
@@ -2012,6 +2256,14 @@ class MatrixMachine:
         f["rkind_not_pi"] = np.array([1.0 - rk[KIND["PI"]]])
         f["rkind_is_type"] = np.array([rk[KIND["TYPE"]]])
         f["rkind_not_type"] = np.array([1.0 - rk[KIND["TYPE"]]])
+        f["rkind_is_prop"] = np.array([rk[KIND["PROP"]]])
+        f["rkind_not_prop"] = np.array([1.0 - rk[KIND["PROP"]]])
+        f["rkind_is_sort"] = np.array(
+            [1.0 if rk[KIND["TYPE"]] > 0.5 or rk[KIND["PROP"]] > 0.5
+             else 0.0])
+        f["rkind_not_sort"] = np.array(
+            [1.0 if rk[KIND["TYPE"]] < 0.5 and rk[KIND["PROP"]] < 0.5
+             else 0.0])
         f["rkind_is_zero"] = np.array([rk[KIND["ZERO"]]])
         f["rkind_is_succ"] = np.array([rk[KIND["SUCC"]]])
         f["rkind_not_zero_succ"] = np.array(
@@ -2023,7 +2275,8 @@ class MatrixMachine:
         wk = f["wkind"]
         f["wkind_is_var"] = np.array([wk[KIND["VAR"]]])
         f["wkind_is_leaf"] = np.array(
-            [1.0 if wk[KIND["TYPE"]] > 0.5 or wk[KIND["NAT"]] > 0.5
+            [1.0 if wk[KIND["TYPE"]] > 0.5 or wk[KIND["PROP"]] > 0.5
+             or wk[KIND["NAT"]] > 0.5
              or wk[KIND["ZERO"]] > 0.5 else 0.0])
         f["wkind_is_lampi"] = np.array(
             [1.0 if wk[KIND["LAM"]] > 0.5 or wk[KIND["PI"]] > 0.5
@@ -2045,12 +2298,16 @@ class MatrixMachine:
                  (KIND["TYPE"], KIND["TYPE"]), (KIND["PI"], KIND["PI"]),
                  (KIND["APP"], KIND["APP"]), (KIND["NAT"], KIND["NAT"]),
                  (KIND["ZERO"], KIND["ZERO"]), (KIND["SUCC"], KIND["SUCC"]),
-                 (KIND["REC"], KIND["REC"])]
+                 (KIND["REC"], KIND["REC"]),
+                 (KIND["PROP"], KIND["PROP"])]
         any_pair = any(r1k[a] > 0.5 and rk[b] > 0.5 for a, b in pairs)
         any_eta = ((r1k[KIND["LAM"]] > 0.5 and rk[KIND["LAM"]] < 0.5)
                    or (r1k[KIND["LAM"]] < 0.5 and rk[KIND["LAM"]] > 0.5))
         f["cmp_w_r_else"] = np.array([1.0 if not (any_pair or any_eta)
                                       else 0.0])
+        ty = _idx_of(self.ty_sel)
+        f["ty_set"] = np.array([1.0 if ty != N_SRC else 0.0])
+        f["ty_not_set"] = np.array([1.0 if ty == N_SRC else 0.0])
         return f
 
     def _feature_vector(self):
@@ -2094,6 +2351,7 @@ class MatrixMachine:
             ACTION_FNS[ai](self)
         finally:
             self._handler_seg = None
+            self._handler_fr = None
         if self._mode_name() == "ERROR":
             self._try_catch_error()
 
@@ -2114,17 +2372,20 @@ FEATURE_GROUPS = [
     ("mode", N_MODES), ("fkind", N_KINDS), ("topkind", N_FRAME_KINDS),
     ("walktask", 2), ("wkind", N_KINDS), ("rkind", N_KINDS),
     ("r1kind", N_KINDS), ("rbool", RES_BOOL_DIM), ("fidx", VAR_IDX),
-    ("ctxdepth", 9), ("wempty", 1), ("cempty", 1),
+    ("ctxdepth", 10), ("wempty", 1), ("cempty", 1),
     ("var_ok", 1), ("var_bad", 1), ("fkind_bad", 1),
     ("fkind_not_app_rec", 1),
     ("rkind_is_lam", 1), ("rkind_not_lam", 1), ("rkind_is_pi", 1),
     ("rkind_not_pi", 1), ("rkind_is_type", 1), ("rkind_not_type", 1),
+    ("rkind_is_prop", 1), ("rkind_not_prop", 1),
+    ("rkind_is_sort", 1), ("rkind_not_sort", 1),
     ("rkind_is_zero", 1), ("rkind_is_succ", 1),
     ("rkind_not_zero_succ", 1),
     ("r1kind_is_lam", 1), ("r1kind_not_lam", 1),
     ("wkind_is_var", 1), ("wkind_is_leaf", 1), ("wkind_is_lampi", 1),
     ("w_graft", 1), ("w_gt", 1), ("w_var_lt", 1),
     ("chk_w_other", 1), ("cmp_w_r_else", 1),
+    ("ty_set", 1), ("ty_not_set", 1),
 ]
 FEATURE_DIM = sum(d for _, d in FEATURE_GROUPS)
 
@@ -2146,6 +2407,8 @@ ACTION_SPECS = [
        [("mode", _M["INFER"]), ("fkind", _K["TYPE"])]),
     _a("inf_nat", "_act_inf_nat",
        [("mode", _M["INFER"]), ("fkind", _K["NAT"])]),
+    _a("inf_prop", "_act_inf_prop",
+       [("mode", _M["INFER"]), ("fkind", _K["PROP"])]),
     _a("inf_zero", "_act_inf_zero",
        [("mode", _M["INFER"]), ("fkind", _K["ZERO"])]),
     _a("inf_lam", "_act_inf_lam",
@@ -2168,7 +2431,10 @@ ACTION_SPECS = [
     _a("whnf_copy", "_act_whnf_copy",
        [("mode", _M["WHNF"]), ("fkind_not_app_rec", 0)]),
     # COMPARE
-    _a("cmp_start", "_act_cmp_start", [("mode", _M["COMPARE"])]),
+    _a("cmp_start", "_act_cmp_start",
+       [("mode", _M["COMPARE"]), ("ty_not_set", 0)]),
+    _a("cmp_start_ty", "_act_cmp_start_ty",
+       [("mode", _M["COMPARE"]), ("ty_set", 0)]),
     # WALK
     _a("walk_empty", "_act_walk_empty",
        [("mode", _M["WALK"]), ("wempty", 0)]),
@@ -2217,25 +2483,27 @@ _F = ("rbool", 2)   # res_bool False
 ACTION_SPECS += [
     _ret("ret_entry_valid", "_act_ret_entry_valid", "ENTRY_VALID"),
     _ret("ret_entry_valid_w_ok", "_act_ret_entry_valid_w_ok",
-         "ENTRY_VALID_W", [("rkind_is_type", 0)]),
+         "ENTRY_VALID_W", [("rkind_is_sort", 0)]),
     _ret("ret_entry_valid_w_err", "_act_ret_entry_valid_w_err",
-         "ENTRY_VALID_W", [("rkind_not_type", 0)]),
+         "ENTRY_VALID_W", [("rkind_not_sort", 0)]),
     _ret("ret_lam_ty", "_act_ret_lam_ty", "LAM_TY"),
     _ret("ret_lam_ty_w_ok", "_act_ret_lam_ty_w_ok",
-         "LAM_TY_W", [("rkind_is_type", 0)]),
+         "LAM_TY_W", [("rkind_is_sort", 0)]),
     _ret("ret_lam_ty_w_err", "_act_ret_lam_ty_w_err",
-         "LAM_TY_W", [("rkind_not_type", 0)]),
+         "LAM_TY_W", [("rkind_not_sort", 0)]),
     _ret("ret_lam_body", "_act_ret_lam_body", "LAM_BODY"),
     _ret("ret_pi_dom", "_act_ret_pi_dom", "PI_DOM"),
     _ret("ret_pi_dom_w_ok", "_act_ret_pi_dom_w_ok",
-         "PI_DOM_W", [("rkind_is_type", 0)]),
+         "PI_DOM_W", [("rkind_is_sort", 0)]),
     _ret("ret_pi_dom_w_err", "_act_ret_pi_dom_w_err",
-         "PI_DOM_W", [("rkind_not_type", 0)]),
+         "PI_DOM_W", [("rkind_not_sort", 0)]),
     _ret("ret_pi_body", "_act_ret_pi_body", "PI_BODY"),
-    _ret("ret_pi_body_w_ok", "_act_ret_pi_body_w_ok",
+    _ret("ret_pi_body_w_ok_prop", "_act_ret_pi_body_w_ok_prop",
+         "PI_BODY_W", [("rkind_is_prop", 0)]),
+    _ret("ret_pi_body_w_ok_type", "_act_ret_pi_body_w_ok_type",
          "PI_BODY_W", [("rkind_is_type", 0)]),
     _ret("ret_pi_body_w_err", "_act_ret_pi_body_w_err",
-         "PI_BODY_W", [("rkind_not_type", 0)]),
+         "PI_BODY_W", [("rkind_not_sort", 0)]),
     _ret("ret_app_f", "_act_ret_app_f", "APP_F"),
     _ret("ret_app_f_w_ok", "_act_ret_app_f_w_ok",
          "APP_F_W", [("rkind_is_pi", 0)]),
@@ -2251,9 +2519,9 @@ ACTION_SPECS += [
     _ret("ret_rec_m_d_ok", "_act_ret_rec_m_d_ok", "REC_M_D", [_T]),
     _ret("ret_rec_m_d_err", "_act_ret_rec_m_d_err", "REC_M_D", [_F]),
     _ret("ret_rec_m_c_ok", "_act_ret_rec_m_c_ok",
-         "REC_M_C", [("rkind_is_type", 0)]),
+         "REC_M_C", [("rkind_is_sort", 0)]),
     _ret("ret_rec_m_c_err", "_act_ret_rec_m_c_err",
-         "REC_M_C", [("rkind_not_type", 0)]),
+         "REC_M_C", [("rkind_not_sort", 0)]),
     _ret("ret_rec_base_b", "_act_ret_rec_base_b", "REC_BASE_B"),
     _ret("ret_rec_base", "_act_ret_rec_base", "REC_BASE"),
     _ret("ret_rec_step_b", "_act_ret_rec_step_b", "REC_STEP_B"),
@@ -2294,6 +2562,8 @@ ACTION_SPECS += [
          [("r1kind", _K["VAR"]), ("rkind", _K["VAR"])]),
     _ret("ret_cmp_w_r_type_type", "_act_ret_cmp_w_r_type_type", "CMP_W_R",
          [("r1kind", _K["TYPE"]), ("rkind", _K["TYPE"])]),
+    _ret("ret_cmp_w_r_prop_prop", "_act_ret_cmp_w_r_prop_prop", "CMP_W_R",
+         [("r1kind", _K["PROP"]), ("rkind", _K["PROP"])]),
     _ret("ret_cmp_w_r_pi_pi", "_act_ret_cmp_w_r_pi_pi", "CMP_W_R",
          [("r1kind", _K["PI"]), ("rkind", _K["PI"])]),
     _ret("ret_cmp_w_r_app_app", "_act_ret_cmp_w_r_app_app", "CMP_W_R",
@@ -2334,6 +2604,20 @@ ACTION_SPECS += [
     _ret("ret_cmp_eta_d_err", "_act_ret_cmp_eta_d_err", "CMP_ETA_D", [_F]),
     _ret("ret_cmp_eta_b", "_act_ret_cmp_eta_b", "CMP_ETA_B"),
     _ret("ret_cmp_eta_r", "_act_ret_cmp_eta_r", "CMP_ETA_R"),
+    _ret("ret_cmp_ty", "_act_ret_cmp_ty", "CMP_TY"),
+    _ret("ret_cmp_ty_w_prop", "_act_ret_cmp_ty_w_prop", "CMP_TY_W",
+         [("rkind_is_prop", 0)]),
+    _ret("ret_cmp_ty_w_notprop", "_act_ret_cmp_ty_w_notprop", "CMP_TY_W",
+         [("rkind_not_prop", 0)]),
+    _ret("ret_cmp_app_ty", "_act_ret_cmp_app_ty", "CMP_APP_TY"),
+    _ret("ret_cmp_app_ty_w_pi", "_act_ret_cmp_app_ty_w_pi", "CMP_APP_TY_W",
+         [("rkind_is_pi", 0)]),
+    _ret("ret_cmp_app_ty_w_notpi", "_act_ret_cmp_app_ty_w_notpi",
+         "CMP_APP_TY_W", [("rkind_not_pi", 0)]),
+    _ret("ret_cmp_rec_b_build", "_act_ret_cmp_rec_b_build",
+         "CMP_REC_B_BUILD"),
+    _ret("ret_cmp_rec_s_build", "_act_ret_cmp_rec_s_build",
+         "CMP_REC_S_BUILD"),
     _ret("ret_walk_done", "_act_ret_walk_done", "WALK_DONE"),
 ]
 
@@ -2368,12 +2652,14 @@ reg("control matrix W_CTRL + bias",
     int(np.count_nonzero(W_CTRL)) + int(np.count_nonzero(W_BIAS)))
 
 # Derived-bit threshold layers (analytic counts; see _features).
-# var_ok/var_bad: idx<depth over the 8x9 outer product (72) + threshold
-# (36+1); fkind_bad 4; fkind_not_app_rec 3; wkind_is_leaf 4;
+# var_ok/var_bad: idx<depth over the 8x10 outer product (80) + threshold
+# (44+1); fkind_bad 4; fkind_not_app_rec 3; wkind_is_leaf 4;
 # wkind_is_lampi 3; w_graft 12; w_gt ~130; w_var_lt 4; chk_w_other 3;
-# cmp_w_r_else 45; level max 16 + level +1 4.
+# cmp_w_r_else 45; level max 20 + level +1 4; six new bits
+# (rkind_is_prop, rkind_not_prop, rkind_is_sort, rkind_not_sort,
+# ty_set, ty_not_set) 6.
 reg("control derived-bit threshold layers",
-    72 + 37 + 4 + 3 + 4 + 3 + 12 + 130 + 4 + 3 + 45 + 20)
+    80 + 45 + 4 + 3 + 4 + 3 + 12 + 130 + 4 + 3 + 45 + 24 + 6)
 
 
 # ---------------------------------------------------------------------------
@@ -2410,7 +2696,7 @@ def _snapshots_equal(ref_snap, mat_snap, case_name, step):
 
 
 def run_lockstep(verbose=True):
-    """RefMachine vs MatrixMachine, step for step, on all 41 cases;
+    """RefMachine vs MatrixMachine, step for step, on all 72 cases;
     verdicts checked against the expected values in build_cases."""
     check_cases, infer_cases, defeq_cases = W.build_cases()
     results = []
@@ -2484,24 +2770,47 @@ def run_lockstep(verbose=True):
         if ok:
             note_worst(ref)
             note_worst(mat)
-            good = (ref.mode == "ERROR"
-                    and tuple(ref.fail_path) == tuple(want[0])
-                    and ref.fail_kind == want[1]
-                    and mat._mode_name() == "ERROR"
-                    and tuple(mat.decode()["fail_path"]) == tuple(want[0])
-                    and mat.decode()["fail_kind"] == want[1])
+            if want[0] == "type":
+                # Infer-accept (rung 3): both must HALT and the
+                # inferred type must decode to the expected db type.
+                ms = mat.decode()
+                if ref.mode == "HALT" and mat._mode_name() == "HALT":
+                    ty_mat = W.decode_tree(ms["regs"][ms["res_sel"] - 2],
+                                           ms["res_ptr"])
+                    ty_ref = W.decode_tree(ref._get_tree(ref.res_sel),
+                                           ref.res_ptr)
+                    good = (ty_ref == want[1] and ty_mat == want[1])
+                    detail = ("inferred ref %r mat %r want %r"
+                              % (ty_ref, ty_mat, want[1]))
+                else:
+                    good = False
+                    detail = ("ref %s mat %s"
+                              % (ref.mode, mat._mode_name()))
+                if not good:
+                    why = "verdict: " + detail
+            else:
+                good = (ref.mode == "ERROR"
+                        and tuple(ref.fail_path) == tuple(want[0])
+                        and ref.fail_kind == want[1]
+                        and mat._mode_name() == "ERROR"
+                        and tuple(mat.decode()["fail_path"]) == tuple(want[0])
+                        and mat.decode()["fail_kind"] == want[1])
+                if not good:
+                    why = ("verdict: ref %s %r / mat %s %r" % (
+                        ref.mode, (ref.fail_path, ref.fail_kind),
+                        mat._mode_name(),
+                        (mat.decode()["fail_path"],
+                         mat.decode()["fail_kind"])))
             ok = good
-            if not good:
-                why = ("verdict: ref %s %r / mat %s %r" % (
-                    ref.mode, (ref.fail_path, ref.fail_kind),
-                    mat._mode_name(),
-                    (mat.decode()["fail_path"],
-                     mat.decode()["fail_kind"])))
         results.append((ok, "infer  %-38s %s" % (name, why or "lockstep ok")))
-    for name, ctx, t, u, want in defeq_cases:
-        t_db, u_db, ctx_types = W.convert_defeq(t, u, ctx)
-        ref = W.RefMachine(t_db, u_db, ctx_types, entry="defeq")
-        mat = MatrixMachine(t_db, u_db, ctx_types, entry="defeq")
+    for case in defeq_cases:
+        name, ctx, t, u, want = case[:5]
+        ty = case[5] if len(case) > 5 else None
+        t_db, u_db, ctx_types, ty_db = W.convert_defeq(t, u, ctx, ty)
+        ref = W.RefMachine(t_db, u_db, ctx_types, entry="defeq",
+                           defeq_ty_db=ty_db)
+        mat = MatrixMachine(t_db, u_db, ctx_types, entry="defeq",
+                            defeq_ty_db=ty_db)
         ok, why = lockstep_run(ref, mat, "defeq " + name)
         if ok:
             note_worst(ref)
